@@ -3,12 +3,9 @@ package io.github.professorengineergit.tentako.features.repos
 import io.github.professorengineergit.tentako.ui.KeepTop
 import io.github.professorengineergit.tentako.ui.oneLine
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.material.icons.outlined.KeyboardArrowDown
-import androidx.compose.material3.Surface
-import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.material.icons.outlined.Search
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.foundation.rememberScrollState
@@ -235,6 +232,20 @@ object StarsSource {
         }
     }
 
+    /** my stars that fit [text], in GitHub's own order (newest star first) */
+    suspend fun starredMatches(text: String, refresh: Boolean): List<RepoSummary> {
+        val words = text.trim().split(Regex("\\s+")).filter { it.isNotEmpty() && ':' !in it }.joinToString(" ")
+        if (words.isEmpty()) return emptyList()
+        val all = try {
+            allStarred(refresh).value
+        } catch (e: CancellationException) {
+            throw e
+        } catch (_: Exception) {
+            emptyList()
+        }
+        return all.filter { matches(it, words) }
+    }
+
     private suspend fun mutate(query: String, variables: JsonObject) {
         val answer = AppGraph.api.write("POST", "/graphql", buildJsonObject { put("query", query); put("variables", variables) }.toString())
         val error = (obj(json.parseToJsonElement(answer))?.get("errors") as? JsonArray)?.firstOrNull() ?: return
@@ -407,7 +418,7 @@ private fun ReloadWithLists(model: LoadModel<List<StarList>>) {
 @Composable
 fun StarsScreen(main: MainViewModel) {
     var chosen by rememberSaveable { mutableStateOf<String?>(null) }
-    var query by rememberSaveable { mutableStateOf("") }
+    var unfolded by rememberSaveable { mutableStateOf(false) }
     var creating by rememberSaveable { mutableStateOf(false) }
     var renaming by rememberSaveable { mutableStateOf(false) }
     var deleting by rememberSaveable { mutableStateOf(false) }
@@ -426,7 +437,7 @@ fun StarsScreen(main: MainViewModel) {
     val canSplit = lists.isNotEmpty() && lists.none { it.next != null }
     val unlisted = chosen == UNLISTED && canSplit
     val all = chosen == null || (chosen == UNLISTED && !canSplit)
-    val needAll = unlisted || (all && (query.isNotBlank() || !paged))
+    val needAll = unlisted || (all && !paged)
     val membership = remember(lists) { StarsSource.membership(lists) }
     LaunchedEffect(needAll) { if (needAll && everythingState.loaded == null && !everythingState.loading) everything.load(false) }
     if (needAll && everythingState.loaded != null) KeepFresh(everything, remember { setOf(Freshness.STARRED) })
@@ -436,11 +447,14 @@ fun StarsScreen(main: MainViewModel) {
         // inside a list all of them are in one
         RepoRow(repo, inLists = if (all) membership[repo.fullName.lowercase()].orEmpty() else emptyList()) { main.repos(RepoPaths.repo(repo.fullName)) }
     }
+    val haptics = LocalHapticFeedback.current
 
     ScreenScaffold(
         stringResource(R.string.repos_your_stars), main,
         actions = {
-            IconButton(onClick = { main.webLink = "${Hosts.web}/stars" }) { Icon(TentakoIcons.OpenInNew, stringResource(R.string.open_in_web)) }
+            IconButton(onClick = { main.repos(RepoPaths.search(SearchScope.REPOSITORIES, "")) }) {
+                Icon(Icons.Outlined.Search, stringResource(R.string.repos_search_hint))
+            }
             StarsMenu(settings)
             // for the list that is open
             if (canEdit && open != null) {
@@ -457,24 +471,25 @@ fun StarsScreen(main: MainViewModel) {
     ) { padding ->
         Column(Modifier.underBars(padding).consumeWindowInsets(padding).imePadding(), horizontalAlignment = Alignment.CenterHorizontally) {
             Column(Modifier.widthIn(max = ReadableWidth).fillMaxWidth()) {
-                PillField(
-                    query, { query = it }, stringResource(R.string.repos_stars_search),
-                    Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp),
-                    trailing = { if (query.isNotEmpty()) IconButton(onClick = { query = "" }) { Icon(Icons.Outlined.Clear, stringResource(R.string.repos_clear_query)) } },
-                    imeAction = androidx.compose.ui.text.input.ImeAction.Done,
-                )
                 if (canEdit) {
                     LazyRow(contentPadding = PaddingValues(horizontal = 16.dp, vertical = 4.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         item { FilterChip(selected = all, onClick = { chosen = null }, label = { Text(stringResource(R.string.repos_stars_all)) }) }
                         if (canSplit) item { FilterChip(selected = unlisted, onClick = { chosen = if (unlisted) null else UNLISTED }, label = { Text(stringResource(R.string.repos_stars_unlisted)) }) }
                         if (lists.isEmpty()) item { NewListChip { creating = true } }
+                        else item {
+                            FilterChip(
+                                selected = open != null,
+                                onClick = { haptics.performHapticFeedback(HapticFeedbackType.ContextClick); unfolded = !unfolded },
+                                label = { Text(pluralStringResource(R.plurals.repos_lists_count, lists.size, lists.size)) },
+                            )
+                        }
                     }
-                    if (lists.isNotEmpty()) ListsFold(lists, open, { creating = true }) { chosen = it }
+                    if (lists.isNotEmpty()) ListsFold(lists, open, unfolded, { creating = true }) { unfolded = false; chosen = it }
                 }
                 listsState.problem?.let { ProblemLine(it) { listsModel.load(true) } }
             }
             val list = open
-            val state = rememberListStateOf(chosen, query.trim(), sort)
+            val state = rememberListStateOf(chosen, sort)
             if (list == null && !needAll) {
                 val model: PagedModel<RepoSummary> = viewModel(key = "repos:stars:$sort") { PagedModel { p, r -> StarsSource.starred(p, sort, r) } }
                 PagedList(
@@ -484,7 +499,7 @@ fun StarsScreen(main: MainViewModel) {
             } else {
                 val stars = everythingState.loaded?.value
                 val pool = remember(list, stars, unlisted, membership) { list?.repos ?: if (unlisted) stars?.filter { it.fullName.lowercase() !in membership } else stars }
-                val shown = remember(pool, query, settings) { pool?.filter { StarsSource.matches(it, query) }?.let { StarsSource.arranged(it, sort, !settings.starHideForks, !settings.starHideArchived) } }
+                val shown = remember(pool, settings) { pool?.let { StarsSource.arranged(it, sort, !settings.starHideForks, !settings.starHideArchived) } }
                 when {
                     shown == null && everythingState.problem != null -> ProblemState(everythingState.problem!!) { everything.load(true) }
                     shown == null -> Box(Modifier.fillMaxWidth().padding(24.dp), contentAlignment = Alignment.Center) { LoadingIndicator(Modifier.size(32.dp)) }
@@ -517,36 +532,16 @@ fun StarsScreen(main: MainViewModel) {
     )
 }
 
-/** folded it names the list that is open. Picking one folds it again, so it costs as many taps as a chip */
+/** the lists, unfolded by the chip that counts them */
 @Composable
-private fun ListsFold(lists: List<StarList>, open: StarList?, onNew: () -> Unit, onPick: (String?) -> Unit) {
-    var unfolded by rememberSaveable { mutableStateOf(false) }
-    val turn by animateFloatAsState(if (unfolded) 180f else 0f, MaterialTheme.motionScheme.fastSpatialSpec(), label = "fold")
-    val haptics = LocalHapticFeedback.current
-    val count = pluralStringResource(R.plurals.repos_lists_count, lists.size, lists.size)
-    Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
-        Surface(
-            onClick = { haptics.performHapticFeedback(HapticFeedbackType.ContextClick); unfolded = !unfolded },
-            shape = MaterialTheme.shapes.medium, modifier = Modifier.weight(1f),
-            color = if (open != null) MaterialTheme.colorScheme.secondaryContainer else MaterialTheme.colorScheme.surfaceContainer,
-        ) {
-            Row(Modifier.heightIn(min = 48.dp).padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically) {
-                Row(Modifier.weight(1f)) {
-                    Text(open?.name ?: stringResource(R.string.repos_lists_fold), Modifier.weight(1f, fill = false).alignByBaseline(), style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    if (open != null) Text(open.size(), Modifier.padding(start = 8.dp).alignByBaseline(), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                }
-                Icon(Icons.Outlined.KeyboardArrowDown, null, Modifier.graphicsLayer { rotationZ = turn })
-            }
-        }
-        Text(count, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
-    }
+private fun ListsFold(lists: List<StarList>, open: StarList?, unfolded: Boolean, onNew: () -> Unit, onPick: (String?) -> Unit) {
     AnimatedVisibility(unfolded) {
         FlowRow(
             Modifier.fillMaxWidth().heightIn(max = 280.dp).verticalScroll(rememberScrollState()).padding(horizontal = 16.dp),
             horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             lists.forEach { l ->
-                FilterChip(selected = l.id == open?.id, onClick = { unfolded = false; onPick(if (l.id == open?.id) null else l.id) }, label = { Text("${l.name} · ${l.size()}", maxLines = 1, overflow = TextOverflow.Ellipsis) })
+                FilterChip(selected = l.id == open?.id, onClick = { onPick(if (l.id == open?.id) null else l.id) }, label = { Text("${l.name} · ${l.size()}", maxLines = 1, overflow = TextOverflow.Ellipsis) })
             }
             NewListChip(onNew)
         }

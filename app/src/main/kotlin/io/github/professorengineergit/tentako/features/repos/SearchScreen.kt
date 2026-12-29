@@ -111,7 +111,12 @@ fun SearchScreen(page: RepoPage.Search, main: MainViewModel) {
             if (loaded.value.incomplete) notes.cut.value = true
             // search caps at 1000 results
             val more = loaded.value.items.size >= ReposSource.PAGE && p * ReposSource.PAGE < minOf(loaded.value.total, 1000)
-            io.github.professorengineergit.tentako.core.Loaded(Chunk(loaded.value.items, loaded.value.total, more), loaded.fetchedAt, loaded.stale)
+            // what is already starred comes before GitHub's own order
+            val starred = if (p == 1 && scope == SearchScope.REPOSITORIES) StarsSource.starredMatches(text, refresh) else emptyList()
+            val mine = starred.map { it.fullName.lowercase() }.toSet()
+            val items = starred.map { SearchHit.RepoHit(it) } +
+                loaded.value.items.filterNot { it is SearchHit.RepoHit && it.repo.fullName.lowercase() in mine }
+            io.github.professorengineergit.tentako.core.Loaded(Chunk(items, loaded.value.total + starred.size, more), loaded.fetchedAt, loaded.stale)
         }
     }
     val cut by notes.cut.collectAsStateWithLifecycle()
