@@ -26,6 +26,7 @@ import androidx.compose.animation.animateColorAsState
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.withStyle
 import io.github.professorengineergit.tentako.features.people.markdown.Emoji
 import io.github.professorengineergit.tentako.ui.LocalCoveredEnd
 import io.github.professorengineergit.tentako.ui.underBars
@@ -151,6 +152,9 @@ import io.github.professorengineergit.tentako.ui.Snack
 import io.github.professorengineergit.tentako.ui.Snacks
 import io.github.professorengineergit.tentako.ui.TentakoIcons
 import io.github.professorengineergit.tentako.ui.isDark
+import java.text.DecimalFormat
+import java.text.DecimalFormatSymbols
+import java.util.Locale
 
 private fun <T> now(value: T) = Loaded(value, System.currentTimeMillis(), null)
 
@@ -645,8 +649,8 @@ private fun Entries(r: Repo, main: MainViewModel, pulls: Int) {
         add(Section(TentakoIcons.Commit, stringResource(R.string.repos_commits)) { main.repos(RepoPaths.code(repo, CodeKind.COMMITS, r.defaultBranch)) })
         add(Section(RepoIcons.Branch, stringResource(R.string.repos_branches)) { main.repos(RepoPaths.section(repo, RepoSection.BRANCHES)) })
         add(Section(RepoIcons.Tag, stringResource(R.string.repos_tags)) { main.repos(RepoPaths.section(repo, RepoSection.TAGS)) })
-        if (r.hasIssues) add(Section(TentakoIcons.IssueOpen, stringResource(R.string.repos_issues), issues?.let { compactCount(it) }) { main.navigate(Route.Screen("issues", listOf(repo, "issues"))) })
-        if (r.hasPulls) add(Section(TentakoIcons.PullRequest, stringResource(R.string.repos_pulls), pulls?.let { compactCount(it) }) { main.repos(RepoPaths.section(repo, RepoSection.PULLS)) })
+        if (r.hasIssues) add(Section(TentakoIcons.IssueOpen, stringResource(R.string.repos_issues), issues?.let { menuCount(it) }) { main.navigate(Route.Screen("issues", listOf(repo, "issues"))) })
+        if (r.hasPulls) add(Section(TentakoIcons.PullRequest, stringResource(R.string.repos_pulls), pulls?.let { menuCount(it) }) { main.repos(RepoPaths.section(repo, RepoSection.PULLS)) })
         add(Section(TentakoIcons.Checks, stringResource(R.string.repos_actions)) { main.navigate(Route.Screen("actions", listOf(repo))) })
         if (r.hasDiscussions) add(Section(TentakoIcons.Discussion, stringResource(R.string.repos_discussions)) { main.openLink("$web/discussions") })
         if (r.canPush) add(Section(io.github.professorengineergit.tentako.features.issues.IssueIcons.Project, stringResource(R.string.repos_projects)) { main.repos(listOf("projects", "repo", repo)) })
@@ -676,6 +680,15 @@ private fun Entries(r: Repo, main: MainViewModel, pulls: Int) {
 
 private class Section(val icon: ImageVector, val title: String, val detail: String? = null, val onClick: () -> Unit)
 
+/** 3 -> "3", 1234 -> "1.2k", 53199 -> "5.3w", in every language */
+private fun menuCount(n: Int, locale: Locale = Locale.getDefault()): String {
+    if (n < 1000) return n.toString()
+    val (step, unit) = if (n < 10_000) 1_000L to "k" else 10_000L to "w"
+    val tenths = n.toLong() * 10 / step
+    val number = if (tenths % 10 == 0L) "${tenths / 10}" else DecimalFormat("0.#", DecimalFormatSymbols.getInstance(locale)).format(tenths / 10.0)
+    return number + unit
+}
+
 @Composable
 private fun EntryGrid(items: List<Section>) {
     if (items.isEmpty()) return
@@ -698,18 +711,19 @@ private fun EntryCell(item: Section, modifier: Modifier = Modifier) {
         verticalArrangement = Arrangement.spacedBy(4.dp),
     ) {
         Icon(item.icon, null, Modifier.size(18.dp), tint = MaterialTheme.colorScheme.primary)
+        val colors = MaterialTheme.colorScheme
         Text(
-            item.title, style = MaterialTheme.typography.labelSmall, maxLines = 1, softWrap = false, textAlign = TextAlign.Center,
+            buildAnnotatedString {
+                append(item.title)
+                item.detail?.let {
+                    append(" ")
+                    withStyle(SpanStyle(color = colors.onSurfaceVariant)) { append(it) }
+                }
+            },
+            style = MaterialTheme.typography.labelSmall, maxLines = 1, softWrap = false, textAlign = TextAlign.Center,
             overflow = TextOverflow.Ellipsis,
             autoSize = TextAutoSize.StepBased(minFontSize = 8.sp, maxFontSize = MaterialTheme.typography.labelSmall.fontSize, stepSize = 0.5.sp),
         )
-        item.detail?.let {
-            Text(
-                it, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
-                maxLines = 1, softWrap = false, textAlign = TextAlign.Center, overflow = TextOverflow.Ellipsis,
-                autoSize = TextAutoSize.StepBased(minFontSize = 8.sp, maxFontSize = MaterialTheme.typography.labelSmall.fontSize, stepSize = 0.5.sp),
-            )
-        }
     }
 }
 

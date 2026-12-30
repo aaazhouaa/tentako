@@ -36,7 +36,7 @@ import java.security.MessageDigest
 
 // github builds only
 object Updates {
-    const val REPO = "ProfessorEngineergit/tentako"
+    const val REPO = "aaazhouaa/tentako"
     /** every launch asks. Turning the phone or a quick look elsewhere isn't one */
     private const val EVERY_MS = 60 * 1000L
     /** not saved: an app that starts anew has lost its offer and has to ask again */
