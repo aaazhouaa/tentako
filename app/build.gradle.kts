@@ -96,6 +96,11 @@ android {
     }
 }
 
+// 本地构建 release 只出 github 版；CI 里按 flavor 的 assembleXxxRelease 任务照旧
+afterEvaluate {
+    tasks.named("assembleRelease") { setDependsOn(listOf("assembleGithubRelease")) }
+}
+
 dependencies {
     implementation(project(":core"))
     implementation(platform(libs.compose.bom))
