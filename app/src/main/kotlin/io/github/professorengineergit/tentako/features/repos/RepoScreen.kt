@@ -51,6 +51,7 @@ import io.github.professorengineergit.tentako.background.ReleaseWatch
 import io.github.professorengineergit.tentako.core.Hosts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
@@ -373,14 +374,10 @@ private fun RepoHeader(
         Row(verticalAlignment = Alignment.CenterVertically) {
             Avatar(r.owner, r.ownerAvatar, 44.dp, profile = true)
             Column(Modifier.padding(start = 12.dp).weight(1f)) {
-                Text(
-                    r.owner, style = MaterialTheme.typography.titleSmall, color = colors.onSurfaceVariant,
-                    modifier = Modifier.clip(RoundedCornerShape(6.dp)).clickable { main.openLink("${Hosts.web}/${r.owner}") }.padding(vertical = 2.dp),
-                )
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(
-                        r.fullName.substringAfter('/'), style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.SemiBold,
-                        maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false),
+                        r.owner, style = MaterialTheme.typography.titleSmall, color = colors.onSurfaceVariant,
+                        modifier = Modifier.clip(RoundedCornerShape(6.dp)).clickable { main.openLink("${Hosts.web}/${r.owner}") }.padding(vertical = 2.dp),
                     )
                     if (watch != null || fork != null) Row(
                         Modifier.padding(start = 10.dp), horizontalArrangement = Arrangement.spacedBy(6.dp),
@@ -389,6 +386,12 @@ private fun RepoHeader(
                         watch?.invoke()
                         fork?.invoke()
                     }
+                }
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        r.fullName.substringAfter('/'), style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.SemiBold,
+                        maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false),
+                    )
                 }
             }
         }
@@ -685,11 +688,16 @@ private class Section(val icon: ImageVector, val title: String, val detail: Stri
 @Composable
 private fun EntryGrid(items: List<Section>) {
     if (items.isEmpty()) return
-    Row(
-        Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 6.dp),
-        horizontalArrangement = Arrangement.spacedBy(4.dp),
-    ) {
-        items.forEach { item -> EntryCell(item, Modifier.weight(1f)) }
+    BoxWithConstraints(Modifier.fillMaxWidth().padding(horizontal = 4.dp, vertical = 6.dp)) {
+        val gap = 4.dp
+        val minCell = 64.dp
+        val fits = (maxWidth - gap * (items.size - 1)) / items.size >= minCell
+        val rowModifier = if (fits) Modifier.fillMaxWidth() else Modifier.horizontalScroll(rememberScrollState())
+        Row(rowModifier, horizontalArrangement = Arrangement.spacedBy(gap)) {
+            items.forEach { item ->
+                EntryCell(item, if (fits) Modifier.weight(1f) else Modifier.width(minCell))
+            }
+        }
     }
 }
 
@@ -698,20 +706,20 @@ private fun EntryCell(item: Section, modifier: Modifier = Modifier) {
     Column(
         modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).clickable(onClick = item.onClick).padding(horizontal = 2.dp, vertical = 10.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(6.dp),
+        verticalArrangement = Arrangement.spacedBy(4.dp),
     ) {
-        Icon(item.icon, null, Modifier.size(20.dp), tint = MaterialTheme.colorScheme.primary)
+        Icon(item.icon, null, Modifier.size(18.dp), tint = MaterialTheme.colorScheme.primary)
         Text(
             item.title, style = MaterialTheme.typography.labelSmall, maxLines = 1, softWrap = false, textAlign = TextAlign.Center,
             overflow = TextOverflow.Ellipsis,
-            autoSize = TextAutoSize.StepBased(minFontSize = 7.sp, maxFontSize = MaterialTheme.typography.labelSmall.fontSize, stepSize = 0.5.sp),
+            autoSize = TextAutoSize.StepBased(minFontSize = 8.sp, maxFontSize = MaterialTheme.typography.labelSmall.fontSize, stepSize = 0.5.sp),
         )
     }
 }
 
 @Composable
 private fun Entry(icon: ImageVector, title: String, detail: String? = null, onClick: () -> Unit) {
-    Row(Modifier.fillMaxWidth().clickable(onClick = onClick).padding(horizontal = 20.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+    Row(Modifier.fillMaxWidth().clickable(onClick = onClick).padding(horizontal = 20.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
         Icon(icon, null, Modifier.size(20.dp), tint = MaterialTheme.colorScheme.primary)
         Text(title, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.padding(start = 16.dp).weight(1f))
         if (detail != null) Text(detail, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
