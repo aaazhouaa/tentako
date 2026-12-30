@@ -29,6 +29,7 @@ import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.text.TextStyle
 import io.github.professorengineergit.tentako.core.Hosts
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
@@ -220,6 +221,8 @@ fun RootTopBar(
 ) {
     val low = LocalWindowShape.current.low
     val height = if (subtitle == null) 45.dp else TopAppBarDefaults.TopAppBarExpandedHeight - 3.dp
+    // the bar centres icons on the title+subtitle block; lifting them by half the subtitle puts them on the title
+    val subtitleHalf = if (subtitle == null) 0.dp else with(LocalDensity.current) { MaterialTheme.typography.labelMedium.lineHeight.toDp() } / 2
     TopAppBar(
         title = {
             Column(Modifier.height(height), verticalArrangement = Arrangement.Center) {
@@ -229,7 +232,9 @@ fun RootTopBar(
                 if (subtitle != null) Text(subtitle, maxLines = 1, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         },
-        navigationIcon = navigationIcon, actions = actions, expandedHeight = height, colors = plainBarColors(), scrollBehavior = scroll,
+        navigationIcon = navigationIcon,
+        actions = { Row(Modifier.padding(bottom = subtitleHalf), verticalAlignment = Alignment.CenterVertically) { actions() } },
+        expandedHeight = height, colors = plainBarColors(), scrollBehavior = scroll,
     )
 }
 
