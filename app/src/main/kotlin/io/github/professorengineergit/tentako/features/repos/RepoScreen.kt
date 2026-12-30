@@ -217,6 +217,8 @@ fun RepoScreen(repo: String, main: MainViewModel) {
 
     ScreenScaffold(
         if (title) repo.substringAfter('/') else "", main, subtitle = if (title) repo.substringBefore('/') else null,
+        // half the empty band under the icons, so the header starts closer to the bar
+        barHeight = 44.dp,
         actions = {
             // GitHub looks into code for signed in people only
             if (!guest) IconButton(onClick = { main.repos(RepoPaths.search(SearchScope.CODE, "repo:$repo ")) }) { Icon(Icons.Outlined.Search, stringResource(R.string.repos_search_code)) }
@@ -305,6 +307,13 @@ fun RepoScreen(repo: String, main: MainViewModel) {
                     }
                     RepoHeader(r, shownStars(r.stars, atLoad, starred), main, pulls, watchAction, starAction)
                     Entries(r, main, pulls)
+                    Column(
+                        Modifier.fillMaxWidth().padding(start = 20.dp, end = 20.dp, top = 6.dp),
+                        verticalArrangement = Arrangement.spacedBy(10.dp),
+                    ) {
+                        LanguageBar(r.fullName, pulls)
+                        Contributors(r.fullName, pulls) { main.repos(RepoPaths.section(r.fullName, RepoSection.CONTRIBUTORS)) }
+                    }
                 }
                 if (wide) {
                     Row(Modifier.fillMaxSize()) {
@@ -365,35 +374,37 @@ private fun RepoHeader(
 ) {
     val colors = MaterialTheme.colorScheme
     Column(Modifier.fillMaxWidth().padding(start = 20.dp, end = 20.dp, bottom = 8.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Avatar(r.owner, r.ownerAvatar, 44.dp, profile = true)
-            Column(Modifier.padding(start = 12.dp).weight(1f)) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(
-                        r.fullName.substringAfter('/'),
-                        style = MaterialTheme.typography.headlineSmall.copy(lineHeight = 28.sp), fontWeight = FontWeight.SemiBold,
-                        maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false),
-                    )
-                    // each 36dp button pads its icon by 6dp; the overlap keeps the two icons as far apart as the name is from the bell
-                    CompositionLocalProvider(LocalMinimumInteractiveComponentSize provides 36.dp) {
-                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy((-6).dp)) {
-                            watch?.invoke()
-                            starAction()
+        Column {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Avatar(r.owner, r.ownerAvatar, 44.dp, profile = true)
+                Column(Modifier.padding(start = 12.dp).weight(1f)) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(
+                            r.fullName.substringAfter('/'),
+                            style = MaterialTheme.typography.headlineSmall.copy(fontSize = 22.sp, lineHeight = 28.sp), fontWeight = FontWeight.SemiBold,
+                            maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false),
+                        )
+                        // each 36dp button pads its icon by 6dp; the overlap keeps the two icons as far apart as the name is from the bell
+                        CompositionLocalProvider(LocalMinimumInteractiveComponentSize provides 36.dp) {
+                            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy((-6).dp)) {
+                                watch?.invoke()
+                                starAction()
+                            }
                         }
                     }
+                    Text(
+                        r.owner, style = MaterialTheme.typography.titleSmall.copy(fontSize = 13.sp, lineHeight = 17.sp), color = colors.onSurfaceVariant,
+                        modifier = Modifier.clip(RoundedCornerShape(6.dp)).clickable { main.openLink("${Hosts.web}/${r.owner}") }.padding(vertical = 1.dp),
+                    )
                 }
-                Text(
-                    r.owner, style = MaterialTheme.typography.titleSmall.copy(lineHeight = 17.sp), color = colors.onSurfaceVariant,
-                    modifier = Modifier.clip(RoundedCornerShape(6.dp)).clickable { main.openLink("${Hosts.web}/${r.owner}") }.padding(vertical = 1.dp),
-                )
             }
-        }
-        // GitHub shows who starred or watches only to people with write access
-        fun list(section: RepoSection) = { main.repos(RepoPaths.section(r.fullName, section)) }
-        FlowRow(Modifier.padding(start = 44.dp + 12.dp), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-            Count(compactCount(stars), pluralStringResource(R.plurals.repos_n_stars, stars, compactCount(stars)), list(RepoSection.STARGAZERS).takeIf { r.canPush })
-            Count(compactCount(r.forks), pluralStringResource(R.plurals.repos_n_forks, r.forks, compactCount(r.forks)), list(RepoSection.FORKS).takeIf { r.forks > 0 })
-            Count(compactCount(r.watchers), pluralStringResource(R.plurals.repos_n_watchers, r.watchers, compactCount(r.watchers)), list(RepoSection.WATCHERS).takeIf { r.canPush })
+            // GitHub shows who starred or watches only to people with write access
+            fun list(section: RepoSection) = { main.repos(RepoPaths.section(r.fullName, section)) }
+            FlowRow(Modifier.padding(start = 44.dp + 12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Count(pluralStringResource(R.plurals.repos_n_stars, stars, compactCount(stars)), list(RepoSection.STARGAZERS).takeIf { r.canPush })
+                Count(pluralStringResource(R.plurals.repos_n_forks, r.forks, compactCount(r.forks)), list(RepoSection.FORKS).takeIf { r.forks > 0 })
+                Count(pluralStringResource(R.plurals.repos_n_watchers, r.watchers, compactCount(r.watchers)), list(RepoSection.WATCHERS).takeIf { r.canPush })
+            }
         }
         if (r.isPrivate || r.archived) Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             if (r.isPrivate) Badge(stringResource(R.string.repos_private))
@@ -419,8 +430,6 @@ private fun RepoHeader(
         if (r.topics.isNotEmpty()) TopicChips(r.fullName, r.topics) { topic ->
             main.repos(RepoPaths.search(SearchScope.REPOSITORIES, "topic:$topic"))
         }
-        LanguageBar(r.fullName, pulls)
-        Contributors(r.fullName, pulls, list(RepoSection.CONTRIBUTORS))
         FactRow {
             r.license?.let { license ->
                 val scope = rememberCoroutineScope()
@@ -479,18 +488,13 @@ private fun TopicArrow(icon: ImageVector, label: String, onClick: () -> Unit) {
     )
 }
 
-/** "1.284 Sterne", the number stands out. [onClick] opens the list behind it */
+/** "1.284 Sterne". [onClick] opens the list behind it */
 @Composable
-private fun Count(number: String, text: String, onClick: (() -> Unit)?) {
-    val colors = MaterialTheme.colorScheme
-    val at = text.indexOf(number)
+private fun Count(text: String, onClick: (() -> Unit)?) {
     Text(
-        buildAnnotatedString {
-            append(text)
-            if (at >= 0) addStyle(SpanStyle(color = colors.onSurface, fontWeight = FontWeight.SemiBold), at, at + number.length)
-        },
-        style = MaterialTheme.typography.bodyMedium, color = colors.onSurfaceVariant, maxLines = 1,
-        modifier = Modifier.clip(CircleShape).then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier).padding(vertical = 10.dp),
+        text,
+        style = MaterialTheme.typography.titleSmall.copy(fontSize = 13.sp, lineHeight = 17.sp), color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1,
+        modifier = Modifier.clip(CircleShape).then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier).padding(vertical = 4.dp),
     )
 }
 

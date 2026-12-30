@@ -134,6 +134,8 @@ fun ScreenScaffold(
     onUp: (() -> Unit)? = null,
     /** the bar stays while the page scrolls, unless the window is low */
     pinned: Boolean = false,
+    /** the compact bar's height; lower than Material's default lets the content sit closer */
+    barHeight: Dp = TopAppBarDefaults.TopAppBarExpandedHeight,
     content: @Composable (PaddingValues) -> Unit,
 ) {
     // tab root: larger title that stays; deeper screens and low windows: compact bar that slides away. Both are the same height, so the content below does not move when coming back
@@ -155,9 +157,9 @@ fun ScreenScaffold(
             )
             else TopAppBar(
                 title = {
-                    Column {
+                    Column(Modifier.height(barHeight), verticalArrangement = Arrangement.Center) {
                         // the root of a tab looks the same in every window
-                        BarTitle(title, if (depth == 1) FontWeight.Bold else null)
+                        BarTitle(title, if (depth == 1) FontWeight.Bold else null, Modifier.weight(1f, fill = false))
                         if (subtitle != null) {
                             Crumb(subtitle, main, MaterialTheme.typography.labelMedium, MaterialTheme.colorScheme.onSurfaceVariant)
                         }
@@ -177,6 +179,7 @@ fun ScreenScaffold(
                 },
                 colors = plainBarColors(),
                 scrollBehavior = scroll,
+                expandedHeight = barHeight,
             )
         },
         floatingActionButton = floatingActionButton,

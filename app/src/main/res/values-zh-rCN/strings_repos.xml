@@ -465,13 +465,13 @@
     <string name="repos_org_blocks_hint">组织可以决定哪些应用能访问其数据。请在 GitHub 上授予或申请访问权限，然后重试。</string>
     <string name="repos_org_grant">在 GitHub 上管理访问权限</string>
     <plurals name="repos_n_stars">
-        <item quantity="other">%1$s 个星标</item>
+        <item quantity="other">%1$s个星标</item>
     </plurals>
     <plurals name="repos_n_forks">
-        <item quantity="other">%1$s 个复刻</item>
+        <item quantity="other">%1$s个复刻</item>
     </plurals>
     <plurals name="repos_n_watchers">
-        <item quantity="other">%1$s 人关注</item>
+        <item quantity="other">%1$s人关注</item>
     </plurals>
     <string name="repos_lists_incomplete">你的某个列表太长，无法完整读取，因此未做任何更改。</string>
     <string name="repos_list_taken">已有同名列表。</string>
