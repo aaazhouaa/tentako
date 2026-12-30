@@ -1,5 +1,6 @@
 package io.github.professorengineergit.tentako.core
 
+import java.util.concurrent.TimeUnit
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
@@ -11,7 +12,15 @@ import okhttp3.OkHttpClient
 import okhttp3.Request
 
 /** OAuth device flow, no client secret in the app */
-class DeviceFlow(private val clientId: String, private val client: OkHttpClient = OkHttpClient()) {
+class DeviceFlow(
+    private val clientId: String,
+    // a poll or a stalled connection must not keep somebody waiting half a minute
+    private val client: OkHttpClient = OkHttpClient.Builder()
+        .connectTimeout(5, TimeUnit.SECONDS)
+        .readTimeout(8, TimeUnit.SECONDS)
+        .callTimeout(10, TimeUnit.SECONDS)
+        .build(),
+) {
     @Serializable
     data class Code(
         @SerialName("device_code") val deviceCode: String,
@@ -56,10 +65,11 @@ class DeviceFlow(private val clientId: String, private val client: OkHttpClient 
         var interval = code.interval
         val deadline = System.currentTimeMillis() + code.expiresIn * 1000L
         var misses = 0
-        var unheard = false
+        // a momentary failure or a busy GitHub is worth another look in a second, not a whole interval later
+        var quick = false
         while (System.currentTimeMillis() < deadline) {
-            delay((if (unheard) interval.coerceAtMost(1) else interval) * 1000L)
-            unheard = false
+            delay((if (quick) interval.coerceAtMost(1) else interval) * 1000L)
+            quick = false
             inFront()
             val answer = try {
                 ask(
@@ -72,10 +82,11 @@ class DeviceFlow(private val clientId: String, private val client: OkHttpClient 
                 throw e
             } catch (e: GitHubException) {
                 if (++misses > 5) throw e
+                quick = true
                 continue
             } catch (e: java.io.IOException) {
                 // no connection says nothing about the code, it stays valid
-                unheard = true
+                quick = true
                 continue
             }
             misses = 0

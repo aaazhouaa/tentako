@@ -104,8 +104,16 @@ object AppGraph {
     /** what GitHub calls that account */
     val login: String? get() = session.login
 
-    /** to check a new token before anything else sees it */
-    fun apiWith(token: String, server: String?): GitHubApi = GitHubApi({ token }, http, null, Hosts.apiFor(server))
+    /** to check a new token before anything else sees it. Short timeouts: a stalled connection must not hold up signing in */
+    fun apiWith(token: String, server: String?): GitHubApi = GitHubApi({ token }, signInHttp, null, Hosts.apiFor(server))
+
+    private val signInHttp: okhttp3.OkHttpClient by lazy {
+        http.newBuilder()
+            .connectTimeout(6, java.util.concurrent.TimeUnit.SECONDS)
+            .readTimeout(8, java.util.concurrent.TimeUnit.SECONDS)
+            .callTimeout(10, java.util.concurrent.TimeUnit.SECONDS)
+            .build()
+    }
 
     /** the app is on screen */
     private fun visible(): Boolean = android.app.ActivityManager.RunningAppProcessInfo()

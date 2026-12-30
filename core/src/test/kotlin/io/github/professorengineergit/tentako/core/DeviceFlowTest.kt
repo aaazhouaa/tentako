@@ -49,6 +49,11 @@ class DeviceFlowTest {
         assertEquals(2, asked)
     }
 
+    @Test fun aBusyGitHubIsAskedAgain() = runBlocking {
+        val flow = flow { if (it == 1) 503 to "" else token }
+        assertEquals("abc", flow.await(code))
+    }
+
     @Test fun gitHubSayingNoEndsIt() {
         val refused = assertThrows(DeviceFlow.Failure::class.java) { runBlocking { flow { 200 to """{"error":"access_denied"}""" }.await(code) } }
         assertEquals("access_denied", refused.reason)

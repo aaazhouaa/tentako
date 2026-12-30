@@ -373,7 +373,7 @@ class MainViewModel(private val handle: SavedStateHandle) : ViewModel(), ViewMod
         val token = flow.await(code) { inFront.first { it } }
         signInConfirmed = true
         // the code is used up now, a short gap in the network must not cost the whole sign-in
-        repeat(4) { attempt ->
+        repeat(3) { attempt ->
             try {
                 return finishSignIn(token)
             } catch (e: GitHubException) {
