@@ -61,6 +61,7 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.FlowRowOverflow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
@@ -77,6 +78,8 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.KeyboardArrowDown
+import androidx.compose.material.icons.outlined.KeyboardArrowUp
 import androidx.compose.material.icons.outlined.MoreVert
 import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material.icons.outlined.Share
@@ -402,16 +405,8 @@ private fun RepoHeader(
                 )
             }
         }
-        if (r.topics.isNotEmpty()) {
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                r.topics.forEach { topic ->
-                    Text(
-                        topic, style = MaterialTheme.typography.labelMedium, color = colors.onSurfaceVariant,
-                        modifier = Modifier.clip(CircleShape).background(colors.surfaceContainerHigh)
-                            .clickable { main.repos(RepoPaths.search(SearchScope.REPOSITORIES, "topic:$topic")) }.padding(horizontal = 12.dp, vertical = 7.dp),
-                    )
-                }
-            }
+        if (r.topics.isNotEmpty()) TopicChips(r.fullName, r.topics) { topic ->
+            main.repos(RepoPaths.search(SearchScope.REPOSITORIES, "topic:$topic"))
         }
         // GitHub shows who starred or watches only to people with write access
         fun list(section: RepoSection) = { main.repos(RepoPaths.section(r.fullName, section)) }
@@ -447,6 +442,39 @@ private fun RepoHeader(
             OfflineChip(r.fullName, r.defaultBranch, main)
         }
     }
+}
+
+/** topics folded to one line until asked to show the rest */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun TopicChips(key: Any, topics: List<String>, onClick: (String) -> Unit) {
+    val colors = MaterialTheme.colorScheme
+    var expanded by rememberSaveable(key) { mutableStateOf(false) }
+    FlowRow(
+        horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp),
+        itemVerticalAlignment = Alignment.CenterVertically,
+        maxLines = if (expanded) Int.MAX_VALUE else 1,
+        overflow = if (expanded) FlowRowOverflow.Clip else FlowRowOverflow.expandIndicator {
+            TopicArrow(Icons.Outlined.KeyboardArrowDown, stringResource(R.string.md_expand)) { expanded = true }
+        },
+    ) {
+        topics.forEach { topic ->
+            Text(
+                topic, style = MaterialTheme.typography.labelMedium, color = colors.onSurfaceVariant,
+                modifier = Modifier.clip(CircleShape).background(colors.surfaceContainerHigh)
+                    .clickable { onClick(topic) }.padding(horizontal = 12.dp, vertical = 4.dp),
+            )
+        }
+        if (expanded) TopicArrow(Icons.Outlined.KeyboardArrowUp, stringResource(R.string.md_collapse)) { expanded = false }
+    }
+}
+
+@Composable
+private fun TopicArrow(icon: ImageVector, label: String, onClick: () -> Unit) {
+    Icon(
+        icon, label, tint = MaterialTheme.colorScheme.onSurfaceVariant,
+        modifier = Modifier.clip(CircleShape).clickable(onClick = onClick).padding(3.dp).size(18.dp),
+    )
 }
 
 /** "1.284 Sterne", the number stands out. [onClick] opens the list behind it */
