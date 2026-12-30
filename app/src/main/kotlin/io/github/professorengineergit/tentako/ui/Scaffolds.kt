@@ -133,6 +133,8 @@ fun ScreenScaffold(
     onUp: (() -> Unit)? = null,
     /** the bar stays while the page scrolls, unless the window is low */
     pinned: Boolean = false,
+    /** root bar's expanded height; null = Material's default */
+    topBarHeight: Dp? = null,
     content: @Composable (PaddingValues) -> Unit,
 ) {
     // tab root: larger title that stays; deeper screens and low windows: compact bar that slides away. Both are the same height, so the content below does not move when coming back
@@ -147,6 +149,7 @@ fun ScreenScaffold(
             else if (root) RootTopBar(
                 title = title, subtitle = subtitle, scroll = scroll,
                 navigationIcon = { DrawerButton(main) },
+                expandedHeight = topBarHeight ?: TopAppBarDefaults.TopAppBarExpandedHeight,
                 actions = {
                     actions()
                     if (main.stack.first().isTab) LayoutButton(main)
@@ -217,9 +220,10 @@ fun RootTopBar(
     subtitle: String? = null,
     navigationIcon: @Composable () -> Unit = {},
     actions: @Composable RowScope.() -> Unit = {},
+    expandedHeight: Dp = TopAppBarDefaults.TopAppBarExpandedHeight,
 ) {
     val low = LocalWindowShape.current.low
-    val height = TopAppBarDefaults.TopAppBarExpandedHeight
+    val height = expandedHeight
     TopAppBar(
         title = {
             Column(Modifier.height(height), verticalArrangement = Arrangement.Center) {

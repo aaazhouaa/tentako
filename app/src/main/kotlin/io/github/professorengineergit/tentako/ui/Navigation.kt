@@ -236,15 +236,15 @@ fun TabBar(tabs: List<TabSpec>, selected: TabId?, labels: TabLabels, onSelect: (
     }
     Surface(color = colors.surfaceContainer, tonalElevation = 0.dp) {
         Box(
-            Modifier.fillMaxWidth().windowInsetsPadding(WindowInsets.safeDrawing.exclude(WindowInsets.ime).only(WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom)).padding(horizontal = 4.dp).height(if (labels == TabLabels.NEVER) 56.dp else 80.dp)
+            Modifier.fillMaxWidth().windowInsetsPadding(WindowInsets.safeDrawing.exclude(WindowInsets.ime).only(WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom)).padding(horizontal = 4.dp).height(if (labels == TabLabels.NEVER) 48.dp else 60.dp)
                 .onSizeChanged { width = it.width }
                 .longPressAnywhere(ARRANGE_HOLD) { longPress() },
         ) {
             if (index >= 0 && !left.value.isNaN()) {
                 val pillColor = colors.secondaryContainer
                 Canvas(Modifier.fillMaxSize()) {
-                    val h = 32.dp.toPx()
-                    val top = 12.dp.toPx()
+                    val h = 30.dp.toPx()
+                    val top = 6.dp.toPx()
                     drawRoundRect(pillColor, Offset(left.value, top), Size(right.value - left.value, h), CornerRadius(h / 2))
                 }
             }
@@ -269,7 +269,7 @@ fun TabBar(tabs: List<TabSpec>, selected: TabId?, labels: TabLabels, onSelect: (
                             ),
                         horizontalAlignment = Alignment.CenterHorizontally,
                     ) {
-                        Box(Modifier.padding(top = 12.dp).height(32.dp).graphicsLayer { scaleX = squash; scaleY = squash }, contentAlignment = Alignment.Center) {
+                        Box(Modifier.padding(top = 6.dp).height(30.dp).graphicsLayer { scaleX = squash; scaleY = squash }, contentAlignment = Alignment.Center) {
                             CompositionLocalProvider(LocalContentColor provides content) { TabIcon(tab, isSelected, showLabel) }
                         }
                         AnimatedVisibility(showLabel || labels == TabLabels.ALWAYS) {
@@ -277,7 +277,7 @@ fun TabBar(tabs: List<TabSpec>, selected: TabId?, labels: TabLabels, onSelect: (
                                 LocalContentColor provides if (isSelected) colors.onSurface else colors.onSurfaceVariant,
                                 LocalTextStyle provides MaterialTheme.typography.labelMedium,
                             ) {
-                                Box(Modifier.padding(top = 4.dp, start = 4.dp, end = 4.dp)) { TabText(stringResource(tab.label)) }
+                                Box(Modifier.padding(top = 2.dp, start = 4.dp, end = 4.dp)) { TabText(stringResource(tab.label)) }
                             }
                         }
                     }

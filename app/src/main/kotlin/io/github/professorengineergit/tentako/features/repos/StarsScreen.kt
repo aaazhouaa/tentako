@@ -11,6 +11,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.ui.draw.rotate
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import io.github.professorengineergit.tentako.ui.LocalCoveredEnd
@@ -450,7 +452,7 @@ fun StarsScreen(main: MainViewModel) {
     val haptics = LocalHapticFeedback.current
 
     ScreenScaffold(
-        stringResource(R.string.repos_your_stars), main,
+        stringResource(R.string.repos_your_stars), main, topBarHeight = 48.dp,
         actions = {
             IconButton(onClick = { main.repos(RepoPaths.search(SearchScope.REPOSITORIES, "")) }) {
                 Icon(Icons.Outlined.Search, stringResource(R.string.repos_search_hint))
@@ -469,18 +471,23 @@ fun StarsScreen(main: MainViewModel) {
             }
         },
     ) { padding ->
-        Column(Modifier.underBars(padding).consumeWindowInsets(padding).imePadding(), horizontalAlignment = Alignment.CenterHorizontally) {
+        Column(
+            Modifier.underBars(padding).consumeWindowInsets(padding).imePadding(),
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
             Column(Modifier.widthIn(max = ReadableWidth).fillMaxWidth()) {
                 if (canEdit) {
-                    LazyRow(contentPadding = PaddingValues(horizontal = 16.dp, vertical = 4.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    LazyRow(contentPadding = PaddingValues(horizontal = 16.dp, vertical = 2.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         item { FilterChip(selected = all, onClick = { chosen = null }, label = { Text(stringResource(R.string.repos_stars_all)) }) }
                         if (canSplit) item { FilterChip(selected = unlisted, onClick = { chosen = if (unlisted) null else UNLISTED }, label = { Text(stringResource(R.string.repos_stars_unlisted)) }) }
                         if (lists.isEmpty()) item { NewListChip { creating = true } }
                         else item {
+                            val turn by animateFloatAsState(if (unfolded) 180f else 0f, label = "listsTurn")
                             FilterChip(
                                 selected = open != null,
                                 onClick = { haptics.performHapticFeedback(HapticFeedbackType.ContextClick); unfolded = !unfolded },
                                 label = { Text(pluralStringResource(R.plurals.repos_lists_count, lists.size, lists.size)) },
+                                trailingIcon = { Icon(RepoIcons.Down, null, Modifier.size(18.dp).rotate(turn)) },
                             )
                         }
                     }
