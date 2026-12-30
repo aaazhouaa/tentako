@@ -11,6 +11,7 @@ import androidx.compose.material3.LocalContentColor
 import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
@@ -53,6 +54,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import io.github.professorengineergit.tentako.R
 import io.github.professorengineergit.tentako.data.WindowShape
@@ -133,7 +135,7 @@ fun ScreenScaffold(
     pinned: Boolean = false,
     content: @Composable (PaddingValues) -> Unit,
 ) {
-    // tab root: medium title that stays; deeper screens and low windows: compact bar that slides away
+    // tab root: larger title that stays; deeper screens and low windows: compact bar that slides away. Both are the same height, so the content below does not move when coming back
     val depth = depthOf(main)
     val root = depth == 1 && !LocalWindowShape.current.low
     val scroll = if (root) rootScroll() else if (pinned && !LocalWindowShape.current.low) TopAppBarDefaults.pinnedScrollBehavior() else TopAppBarDefaults.enterAlwaysScrollBehavior()
@@ -190,12 +192,12 @@ fun ScreenScaffold(
 
 /** gets smaller before it gets cut off */
 @Composable
-private fun BarTitle(text: String, weight: FontWeight? = null) {
+private fun BarTitle(text: String, weight: FontWeight? = null, modifier: Modifier = Modifier) {
     val style = LocalTextStyle.current
     val color = if (style.color.isSpecified) style.color else LocalContentColor.current
     val least = 16.sp / LocalDensity.current.fontScale.coerceAtLeast(1f)
     BasicText(
-        text, Modifier.padding(end = 8.dp), style = style.copy(color = color, fontWeight = weight ?: style.fontWeight), maxLines = 1, overflow = TextOverflow.Ellipsis,
+        text, modifier.padding(end = 8.dp), style = style.copy(color = color, fontWeight = weight ?: style.fontWeight), maxLines = 1, overflow = TextOverflow.Ellipsis,
         autoSize = TextAutoSize.StepBased(minFontSize = least, maxFontSize = style.fontSize, stepSize = 0.5.sp),
     )
 }
@@ -206,7 +208,7 @@ private fun BarTitle(text: String, weight: FontWeight? = null) {
 fun rootScroll(): TopAppBarScrollBehavior =
     if (LocalWindowShape.current.low) TopAppBarDefaults.enterAlwaysScrollBehavior() else TopAppBarDefaults.pinnedScrollBehavior()
 
-/** medium title, one height with and without subtitle so nothing moves when it arrives. Scroll with [rootScroll] */
+/** larger title, the same height as the compact bar so content below doesn't move when coming back. Scroll with [rootScroll] */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun RootTopBar(
@@ -217,11 +219,13 @@ fun RootTopBar(
     actions: @Composable RowScope.() -> Unit = {},
 ) {
     val low = LocalWindowShape.current.low
-    val height = if (low) TopAppBarDefaults.TopAppBarExpandedHeight else 20.dp + 52.dp * LocalDensity.current.fontScale.coerceAtLeast(1f)
+    val height = TopAppBarDefaults.TopAppBarExpandedHeight
     TopAppBar(
         title = {
-            Column {
-                CompositionLocalProvider(LocalTextStyle provides if (low) LocalTextStyle.current else MaterialTheme.typography.headlineMedium) { BarTitle(title, FontWeight.Bold) }
+            Column(Modifier.height(height), verticalArrangement = Arrangement.Center) {
+                // no fixed line height, so the title can shrink to fit the bar at large font scales
+                val style = (if (low) LocalTextStyle.current else MaterialTheme.typography.headlineMedium).copy(lineHeight = TextUnit.Unspecified)
+                CompositionLocalProvider(LocalTextStyle provides style) { BarTitle(title, FontWeight.Bold, Modifier.weight(1f, fill = false)) }
                 if (subtitle != null) Text(subtitle, maxLines = 1, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         },
