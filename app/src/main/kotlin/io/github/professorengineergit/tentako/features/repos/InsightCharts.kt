@@ -77,7 +77,7 @@ internal fun BarChart(values: List<Int>, label: @Composable (Int) -> String) {
         Chosen("${label(chosen)}: ${number(values[chosen])}")
         Canvas(Modifier.fillMaxWidth().height(80.dp).picks(values.size) { chosen = it }) {
             val slot = size.width / values.size
-            val bar = (slot - 2.dp.toPx()).coerceIn(slot * 0.5f, 28.dp.toPx())
+            val bar = (slot - 2.dp.toPx()).coerceIn(minOf(slot * 0.5f, 28.dp.toPx()), 28.dp.toPx())
             values.forEachIndexed { i, v ->
                 val h = (size.height * v / max).coerceAtLeast(2.dp.toPx())
                 val color = if (i == chosen) colors.primary else if (v == 0) colors.surfaceContainerHighest else colors.primary.copy(alpha = 0.45f)
@@ -117,7 +117,7 @@ internal fun CodeCard(code: Stat<List<CodeWeek>>, soon: Boolean, onRetry: () -> 
                     val scale = (size.height - 2 * gap) / all
                     val middle = gap + most * scale
                     val slot = size.width / weeks.size
-                    val bar = (slot - 2.dp.toPx()).coerceIn(slot * 0.5f, 28.dp.toPx())
+                    val bar = (slot - 2.dp.toPx()).coerceIn(minOf(slot * 0.5f, 28.dp.toPx()), 28.dp.toPx())
                     weeks.forEachIndexed { i, week ->
                         val x = i * slot + (slot - bar) / 2
                         val alpha = if (i == chosen) 1f else 0.55f
