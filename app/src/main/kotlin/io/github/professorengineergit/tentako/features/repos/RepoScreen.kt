@@ -71,6 +71,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material.icons.outlined.KeyboardArrowDown
 import androidx.compose.material.icons.outlined.KeyboardArrowUp
 import androidx.compose.material.icons.outlined.MoreVert
@@ -84,6 +85,7 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.LocalMinimumInteractiveComponentSize
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.RadioButton
@@ -93,6 +95,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.produceState
@@ -182,6 +185,8 @@ fun RepoScreen(repo: String, main: MainViewModel) {
     // what GitHub has, without changes that still wait here
     val counted = ReposActions.shownStar(emptyList(), sent, repo, starState.loaded?.fetchedAt) ?: starState.loaded?.value
     val watching = ReposActions.shownWatch(pending, sent, repo, watchState.loaded?.fetchedAt) ?: watchState.loaded?.value
+    val releaseSettings by ReleaseWatch.state.collectAsStateWithLifecycle()
+    val releaseNotify = session == Session.Kind.ACCOUNT && repo in releaseSettings.repos
     val forked = forkState.loaded?.value == true ||
         pending.any { it.tag == ReposActions.forkTag(repo) && it.error == null } ||
         sent.any { it.item.tag == ReposActions.forkTag(repo) && it.at > (forkState.loaded?.fetchedAt ?: 0) }
@@ -275,11 +280,11 @@ fun RepoScreen(repo: String, main: MainViewModel) {
                     }
                     val watchAction: (@Composable () -> Unit)? = if (own) null else {
                         {
-                            IconButton(onClick = { if (watchKnown) change { watchSheet = true } else watch.load(true) }) {
+                            IconButton(onClick = { if (watchKnown) change { watchSheet = true } else watch.load(true) }, modifier = Modifier.size(36.dp)) {
                                 Icon(
-                                    Icons.Outlined.Notifications,
+                                    if (releaseNotify) Icons.Filled.Notifications else Icons.Outlined.Notifications,
                                     stringResource(if (watchKnown) watchLabel else R.string.repos_button_watch),
-                                    tint = if (watching != null && watching != WatchState.IGNORING) MaterialTheme.colorScheme.primary else LocalContentColor.current,
+                                    tint = if (releaseNotify || (watching != null && watching != WatchState.IGNORING)) MaterialTheme.colorScheme.primary else LocalContentColor.current,
                                 )
                             }
                         }
@@ -289,6 +294,7 @@ fun RepoScreen(repo: String, main: MainViewModel) {
                         IconButton(
                             onClick = { if (starKnown) change { ReposActions.star(repo, starred != true) } else star.load(true) },
                             enabled = starKnown || starState.problem != null,
+                            modifier = Modifier.size(36.dp),
                         ) {
                             Icon(
                                 if (starred == true) RepoIcons.StarFilled else RepoIcons.Star,
@@ -326,7 +332,7 @@ fun RepoScreen(repo: String, main: MainViewModel) {
         WatchSheet(
             repo, watching, main,
             // nothing to tell guests and samples about
-            releases = if (session == Session.Kind.ACCOUNT) repo in ReleaseWatch.state.collectAsStateWithLifecycle().value.repos else null,
+            releases = if (session == Session.Kind.ACCOUNT) releaseNotify else null,
             onReleases = {
                 val on = ReleaseWatch.toggle(repo)
                 if (on && android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.TIRAMISU) permission.launch(android.Manifest.permission.POST_NOTIFICATIONS)
@@ -358,7 +364,7 @@ private fun RepoHeader(
     watch: (@Composable () -> Unit)?, starAction: @Composable () -> Unit,
 ) {
     val colors = MaterialTheme.colorScheme
-    Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+    Column(Modifier.fillMaxWidth().padding(start = 20.dp, end = 20.dp, bottom = 8.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Avatar(r.owner, r.ownerAvatar, 44.dp, profile = true)
             Column(Modifier.padding(start = 12.dp).weight(1f)) {
@@ -368,9 +374,12 @@ private fun RepoHeader(
                         style = MaterialTheme.typography.headlineSmall.copy(lineHeight = 28.sp), fontWeight = FontWeight.SemiBold,
                         maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false),
                     )
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        watch?.invoke()
-                        starAction()
+                    // each 36dp button pads its icon by 6dp; the overlap keeps the two icons as far apart as the name is from the bell
+                    CompositionLocalProvider(LocalMinimumInteractiveComponentSize provides 36.dp) {
+                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy((-6).dp)) {
+                            watch?.invoke()
+                            starAction()
+                        }
                     }
                 }
                 Text(
@@ -378,6 +387,13 @@ private fun RepoHeader(
                     modifier = Modifier.clip(RoundedCornerShape(6.dp)).clickable { main.openLink("${Hosts.web}/${r.owner}") }.padding(vertical = 1.dp),
                 )
             }
+        }
+        // GitHub shows who starred or watches only to people with write access
+        fun list(section: RepoSection) = { main.repos(RepoPaths.section(r.fullName, section)) }
+        FlowRow(Modifier.padding(start = 44.dp + 12.dp), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+            Count(compactCount(stars), pluralStringResource(R.plurals.repos_n_stars, stars, compactCount(stars)), list(RepoSection.STARGAZERS).takeIf { r.canPush })
+            Count(compactCount(r.forks), pluralStringResource(R.plurals.repos_n_forks, r.forks, compactCount(r.forks)), list(RepoSection.FORKS).takeIf { r.forks > 0 })
+            Count(compactCount(r.watchers), pluralStringResource(R.plurals.repos_n_watchers, r.watchers, compactCount(r.watchers)), list(RepoSection.WATCHERS).takeIf { r.canPush })
         }
         if (r.isPrivate || r.archived) Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             if (r.isPrivate) Badge(stringResource(R.string.repos_private))
@@ -402,14 +418,6 @@ private fun RepoHeader(
         }
         if (r.topics.isNotEmpty()) TopicChips(r.fullName, r.topics) { topic ->
             main.repos(RepoPaths.search(SearchScope.REPOSITORIES, "topic:$topic"))
-        }
-        // GitHub shows who starred or watches only to people with write access
-        fun list(section: RepoSection) = { main.repos(RepoPaths.section(r.fullName, section)) }
-        // in words: the signs stand on the buttons right below, and only there they say what we did
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-            Count(compactCount(stars), pluralStringResource(R.plurals.repos_n_stars, stars, compactCount(stars)), list(RepoSection.STARGAZERS).takeIf { r.canPush })
-            Count(compactCount(r.forks), pluralStringResource(R.plurals.repos_n_forks, r.forks, compactCount(r.forks)), list(RepoSection.FORKS).takeIf { r.forks > 0 })
-            Count(compactCount(r.watchers), pluralStringResource(R.plurals.repos_n_watchers, r.watchers, compactCount(r.watchers)), list(RepoSection.WATCHERS).takeIf { r.canPush })
         }
         LanguageBar(r.fullName, pulls)
         Contributors(r.fullName, pulls, list(RepoSection.CONTRIBUTORS))
