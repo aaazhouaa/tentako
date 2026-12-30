@@ -72,12 +72,12 @@ class TabsTest {
 
     @Test
     fun startFallsBackWhenThePreferredTabIsHidden() {
-        assertEquals(TabId.WORK, Tabs.start(LayoutMode.DEFAULT, Tabs.DEFAULT, TabId.WORK))
+        assertEquals(TabId.YOU, Tabs.start(LayoutMode.DEFAULT, Tabs.DEFAULT, TabId.YOU))
         assertEquals(TabId.PULLS, Tabs.start(LayoutMode.TOP_TABS, listOf(TabId.PULLS, TabId.YOU), TabId.INBOX))
-        assertEquals(TabId.WORK, Tabs.start(LayoutMode.MINIMAL, Tabs.DEFAULT, TabId.WORK))
+        assertEquals(TabId.YOU, Tabs.start(LayoutMode.MINIMAL, Tabs.DEFAULT, TabId.YOU))
         assertEquals(TabId.PULLS, Tabs.start(LayoutMode.MINIMAL, listOf(TabId.PULLS, TabId.YOU), TabId.INBOX))
         assertEquals(TabId.STARRED, Tabs.start(LayoutMode.DEFAULT, listOf(TabId.INBOX, TabId.STARRED), TabId.STARRED))
-        assertEquals(TabId.INBOX, Tabs.start(LayoutMode.DEFAULT, Tabs.DEFAULT, TabId.STARRED))
+        assertEquals(TabId.STARRED, Tabs.start(LayoutMode.DEFAULT, Tabs.DEFAULT, TabId.INBOX))
     }
 
     @Test

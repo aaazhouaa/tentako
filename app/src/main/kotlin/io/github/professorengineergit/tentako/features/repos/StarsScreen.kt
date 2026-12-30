@@ -682,7 +682,11 @@ fun RisingScreen(main: MainViewModel) {
     val model: PagedModel<RepoSummary> = viewModel(key = "repos:rising:$days:$language") { PagedModel { p, r -> StarsSource.rising(days, language, p, r) } }
     ScreenScaffold(
         stringResource(R.string.repos_rising), main, subtitle = stringResource(R.string.repos_rising_why),
-        actions = { IconButton(onClick = { main.webLink = "${Hosts.web}/trending" }) { Icon(TentakoIcons.OpenInNew, stringResource(R.string.open_in_web)) } },
+        actions = {
+            IconButton(onClick = { main.repos(RepoPaths.search(SearchScope.REPOSITORIES, "")) }) {
+                Icon(Icons.Outlined.Search, stringResource(R.string.repos_search_hint))
+            }
+        },
     ) { padding ->
         Column(Modifier.underBars(padding), horizontalAlignment = Alignment.CenterHorizontally) {
             LazyRow(Modifier.readable(), contentPadding = PaddingValues(horizontal = 16.dp, vertical = 4.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {

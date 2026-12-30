@@ -44,6 +44,8 @@
     <string name="actions_hub_note">GitHub không có danh sách các lần chạy trên tất cả các kho lưu trữ, vì vậy hãy chọn một.</string>
     <string name="tab_feed">Bảng tin</string>
     <string name="tab_starred">Đã gắn sao</string>
+    <string name="tab_rising">Mới và đang phát triển</string>
+    <string name="tab_mine">Kho lưu trữ của tôi</string>
     <string name="arrange_title">Sắp xếp các tab</string>
     <string name="arrange_hint">Kéo các tab để sắp xếp lại chúng. Kéo một cái lên để cất nó đi hoặc kéo xuống từ trên cao để thêm nó.</string>
     <string name="arrange_tray">Không có trong quán bar</string>

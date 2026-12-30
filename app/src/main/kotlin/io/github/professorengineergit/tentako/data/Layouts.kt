@@ -15,7 +15,7 @@ enum class TabLabels { ALWAYS, SELECTED, NEVER }
 
 /** [choosable] = user can pick and reorder it */
 enum class TabId(val choosable: Boolean = true) {
-    INBOX, WORK, EXPLORE, YOU, PULLS, ACTIONS, FEED, STARRED,
+    INBOX, WORK, EXPLORE, YOU, PULLS, ACTIONS, FEED, STARRED, RISING, MINE,
     /** added by the maintainer layout, never chosen */
     DASHBOARD(choosable = false),
 }
@@ -33,7 +33,7 @@ data class WindowShape(val width: Int, val height: Int) {
 
 /** no Compose in here, so it's testable */
 object Tabs {
-    val DEFAULT = listOf(TabId.INBOX, TabId.WORK, TabId.EXPLORE, TabId.YOU)
+    val DEFAULT = listOf(TabId.STARRED, TabId.RISING, TabId.MINE, TabId.YOU)
     val CHOOSABLE = TabId.entries.filter { it.choosable }
 
     /** skips unknown/duplicate names, falls back to the default */

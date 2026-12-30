@@ -58,6 +58,8 @@ sealed interface Route {
             ActionsHub -> TabId.ACTIONS
             Feed -> TabId.FEED
             Starred -> TabId.STARRED
+            Rising -> TabId.RISING
+            Mine -> TabId.MINE
             Dashboard -> TabId.DASHBOARD
             else -> null
         }
@@ -75,6 +77,8 @@ sealed interface Route {
         val You = Screen("people")
         val Feed = Screen("people", listOf("feed"))
         val Starred = Screen("people", listOf("starred"))
+        val Rising = Screen("repos", listOf("rising"))
+        val Mine = Screen("people", listOf("repos"))
 
         fun of(tab: TabId): Route = when (tab) {
             TabId.INBOX -> Inbox
@@ -85,6 +89,8 @@ sealed interface Route {
             TabId.ACTIONS -> ActionsHub
             TabId.FEED -> Feed
             TabId.STARRED -> Starred
+            TabId.RISING -> Rising
+            TabId.MINE -> Mine
             TabId.DASHBOARD -> Dashboard
         }
     }

@@ -44,6 +44,8 @@
     <string name="actions_hub_note">GitHub 不提供跨所有仓库的运行列表，请选择一个仓库。</string>
     <string name="tab_feed">动态</string>
     <string name="tab_starred">星标</string>
+    <string name="tab_rising">新晋热门</string>
+    <string name="tab_mine">我的仓库</string>
     <string name="arrange_title">排列标签页</string>
     <string name="arrange_hint">拖动标签页可调整顺序。向上拖动可将其收起，从上方向下拖动可添加。</string>
     <string name="arrange_tray">不在栏中</string>

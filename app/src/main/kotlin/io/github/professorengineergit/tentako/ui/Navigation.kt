@@ -109,6 +109,8 @@ fun tabLabel(id: TabId): Int = when (id) {
     TabId.ACTIONS -> R.string.tab_actions
     TabId.FEED -> R.string.tab_feed
     TabId.STARRED -> R.string.tab_starred
+    TabId.RISING -> R.string.tab_rising
+    TabId.MINE -> R.string.tab_mine
     TabId.DASHBOARD -> R.string.tab_dashboard
 }
 
@@ -121,6 +123,8 @@ fun tabIcon(id: TabId): ImageVector = when (id) {
     TabId.ACTIONS -> TentakoIcons.Checks
     TabId.FEED -> TentakoIcons.Feed
     TabId.STARRED -> RepoIcons.Star
+    TabId.RISING -> RepoIcons.Graph
+    TabId.MINE -> RepoIcons.Repo
     TabId.DASHBOARD -> LayoutIcons.Dashboard
 }
 
