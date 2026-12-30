@@ -15,7 +15,6 @@
     <!-- People -->
     <string name="people_forbidden_hint">你的组织可能需要单点登录，或者令牌缺少某项权限。网页版可能仍可使用。</string>
     <string name="people_discard">舍弃</string>
-    <string name="people_achievements">成就</string>
     <string name="people_add_file">添加文件</string>
     <string name="people_answer">回答</string>
     <string name="people_answered">已回答</string>

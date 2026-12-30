@@ -15,7 +15,6 @@
     <!-- People -->
     <string name="people_forbidden_hint">Your organization may need single sign-on, or the token lacks a permission. The web page may still work.</string>
     <string name="people_discard">Discard</string>
-    <string name="people_achievements">Achievements</string>
     <string name="people_add_file">Add file</string>
     <string name="people_answer">Answer</string>
     <string name="people_answered">Answered</string>

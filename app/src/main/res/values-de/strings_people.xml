@@ -15,7 +15,6 @@
     <!-- People -->
     <string name="people_forbidden_hint">Deine Organisation braucht vielleicht Single Sign-on, oder dem Token fehlt eine Berechtigung. Die Webseite klappt eventuell trotzdem.</string>
     <string name="people_discard">Verwerfen</string>
-    <string name="people_achievements">Erfolge</string>
     <string name="people_add_file">Datei hinzufügen</string>
     <string name="people_answer">Antwort</string>
     <string name="people_answered">Beantwortet</string>

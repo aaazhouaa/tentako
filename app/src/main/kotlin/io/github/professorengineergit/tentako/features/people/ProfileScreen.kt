@@ -13,7 +13,6 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -27,14 +26,11 @@ import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.Share
-import androidx.compose.material3.Button
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -49,6 +45,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.coerceAtLeast
@@ -143,23 +140,12 @@ private fun ProfileBody(p: Profile, loader: Loader<Profile>, readme: Loader<Stri
         if (!p.isOrganization && !p.isViewer && (p.viewerCanFollow || p.viewerIsFollowing || PeopleApi.demo)) {
             { FollowButton(p, following, loader) }
         } else null
-    val achievements: (@Composable () -> Unit)? = if (!p.isOrganization) {
-        { AchievementsAction(p, main) }
-    } else null
-    val actions: (@Composable () -> Unit)? = if (follow != null || achievements != null) {
-        {
-            Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
-                achievements?.invoke()
-                follow?.invoke()
-            }
-        }
-    } else null
     Box(Modifier.fillMaxSize()) {
         LazyColumn(Modifier.fillMaxSize(), list, horizontalAlignment = Alignment.CenterHorizontally, contentPadding = listEnd()) {
             item(key = "head") {
                 Column(readable) {
                     Column(Modifier.padding(start = 20.dp, end = 20.dp, top = 8.dp, bottom = 4.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        ProfileHeader(p, main, showLogin = false, extraFollowers = if (following == p.viewerIsFollowing) 0 else if (following) 1 else -1, action = actions)
+                        ProfileHeader(p, main, showLogin = false, extraFollowers = if (following == p.viewerIsFollowing) 0 else if (following) 1 else -1, action = follow)
                         FailedChanges(tag)
                     }
                     ProfileEntries(p, main, Modifier.padding(start = 12.dp, end = 12.dp, top = 4.dp))
@@ -245,22 +231,18 @@ private fun FollowButton(p: Profile, following: Boolean, loader: Loader<Profile>
     }
     Box(Modifier.burstWhenOn(following)) {
         val shape = RoundedCornerShape(50)
-        val padding = PaddingValues(horizontal = 16.dp)
-        if (following) FilledTonalButton(onClick = ::toggle, shape = shape, contentPadding = padding) {
-            Icon(TentakoIcons.Done, null, Modifier.size(18.dp))
-            Text(stringResource(R.string.people_following_state), Modifier.padding(start = 8.dp), maxLines = 1)
+        val colors = MaterialTheme.colorScheme
+        Row(
+            modifier = Modifier.clip(shape).border(1.dp, colors.outlineVariant, shape)
+                .clickable(role = Role.Button, onClick = ::toggle).padding(horizontal = 8.dp, vertical = 4.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            if (following) Icon(TentakoIcons.Done, null, Modifier.size(16.dp), tint = colors.primary)
+            Text(
+                stringResource(if (following) R.string.people_following_state else R.string.people_follow),
+                Modifier.padding(start = if (following) 4.dp else 0.dp), style = MaterialTheme.typography.labelLarge, color = colors.primary, maxLines = 1,
+            )
         }
-        else Button(onClick = ::toggle, shape = shape, contentPadding = padding) { Text(stringResource(R.string.people_follow), maxLines = 1) }
     }
 }
 
-@Composable
-private fun AchievementsAction(p: Profile, main: MainViewModel) {
-    OutlinedButton(
-        onClick = { main.webLink = "${Hosts.web}/${p.login}?tab=achievements" },
-        shape = RoundedCornerShape(50), contentPadding = PaddingValues(horizontal = 12.dp),
-    ) {
-        Icon(PeopleIcons.Trophy, null, Modifier.size(18.dp))
-        Text(stringResource(R.string.people_achievements), Modifier.padding(start = 6.dp), maxLines = 1)
-    }
-}
