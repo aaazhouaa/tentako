@@ -131,6 +131,18 @@ object ReposSource {
         }
     }
 
+    /** whether the signed in account already has a fork of this repo */
+    suspend fun forkedByMe(repo: String): Boolean {
+        if (demo) return false
+        val (owner, name) = repo.split('/')
+        val answer = api.query(
+            "query(\$o: String!, \$n: String!) { repository(owner: \$o, name: \$n) { forks(first: 1, affiliations: [OWNER]) { totalCount } } }",
+            buildJsonObject { put("o", owner); put("n", name) },
+            "repo-forked:$repo",
+        )
+        return ReposJson.forkedByMe(answer.value)
+    }
+
     suspend fun contents(repo: String, ref: String, path: String, refresh: Boolean): Loaded<Contents> {
         if (demo) return now(ReposDemo.contents(path) ?: throw GitHubException(404, "Not Found"))
         val at = if (path.isEmpty()) "" else "/${p(path)}"

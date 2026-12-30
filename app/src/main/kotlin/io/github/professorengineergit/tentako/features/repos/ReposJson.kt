@@ -293,6 +293,12 @@ object ReposJson {
         issues to pulls
     }.getOrNull()
 
+    fun forkedByMe(body: String): Boolean = runCatching {
+        val repo = json.parseToJsonElement(body).jsonObject["data"]!!.jsonObject["repository"]!!.jsonObject
+        val forks = repo["forks"]!!.jsonObject
+        (forks["totalCount"]!!.jsonPrimitive.intOrNull ?: 0) > 0
+    }.getOrDefault(false)
+
     fun totals(body: String): Pair<Int, Int>? = runCatching {
         val viewer = json.parseToJsonElement(body).jsonObject["data"]!!.jsonObject["viewer"]!!.jsonObject
         fun count(name: String) = viewer[name]!!.jsonObject["totalCount"]!!.jsonPrimitive.intOrNull!!
