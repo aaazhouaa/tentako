@@ -67,7 +67,10 @@ import io.github.professorengineergit.tentako.ui.timeText
 
 /** [showLogin]: off where the bar already says it. [extraFollowers]: a follow or unfollow still on its way */
 @Composable
-fun ProfileHeader(p: Profile, main: MainViewModel, modifier: Modifier = Modifier, showLogin: Boolean = true, extraFollowers: Int = 0, status: @Composable () -> Unit = { p.status?.let { StatusPill(it) } }) {
+fun ProfileHeader(
+    p: Profile, main: MainViewModel, modifier: Modifier = Modifier, showLogin: Boolean = true, extraFollowers: Int = 0,
+    action: (@Composable () -> Unit)? = null, status: @Composable () -> Unit = { p.status?.let { StatusPill(it) } },
+) {
     Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             // tap = big picture
@@ -80,30 +83,33 @@ fun ProfileHeader(p: Profile, main: MainViewModel, modifier: Modifier = Modifier
                 square = p.isOrganization,
             )
             Column(Modifier.padding(start = 16.dp).weight(1f)) {
-                FittingName(p.name ?: p.login)
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Box(Modifier.weight(1f, fill = false)) { FittingName(p.name ?: p.login) }
+                    if (action != null) Box(Modifier.padding(start = 12.dp)) { action() }
+                }
                 val sameName = p.name == null || p.name.equals(p.login, ignoreCase = true)
                 val second = listOfNotNull(p.login.takeIf { showLogin && !sameName }, p.pronouns).joinToString(" · ")
                 if (second.isNotEmpty()) Text(second, style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                if (!p.isOrganization) {
+                    // with large letters the second one goes below, whole
+                    FlowRow(itemVerticalAlignment = Alignment.CenterVertically) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Icon(TentakoIcons.Accounts, null, Modifier.size(18.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                            val followers = (p.followers + extraFollowers).coerceAtLeast(0)
+                            CountLink(pluralStringResource(R.plurals.people_followers, followers, compactCount(followers))) {
+                                main.navigate(PeopleFeature.screen("followers", p.login))
+                            }
+                        }
+                        CountLink(pluralStringResource(R.plurals.people_following_count, p.following, compactCount(p.following))) {
+                            main.navigate(PeopleFeature.screen("following", p.login))
+                        }
+                    }
+                }
             }
         }
         status()
         p.bio?.let { Text(it, style = MaterialTheme.typography.bodyLarge) }
         Facts(p, main)
-        if (!p.isOrganization) {
-            // with large letters the second one goes below, whole
-            FlowRow(itemVerticalAlignment = Alignment.CenterVertically) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Icon(TentakoIcons.Accounts, null, Modifier.size(18.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
-                    val followers = (p.followers + extraFollowers).coerceAtLeast(0)
-                    CountLink(pluralStringResource(R.plurals.people_followers, followers, compactCount(followers))) {
-                        main.navigate(PeopleFeature.screen("followers", p.login))
-                    }
-                }
-                CountLink(pluralStringResource(R.plurals.people_following_count, p.following, compactCount(p.following))) {
-                    main.navigate(PeopleFeature.screen("following", p.login))
-                }
-            }
-        }
     }
 }
 

@@ -8,9 +8,13 @@ import io.github.professorengineergit.tentako.features.more.BlockMenuItem
 import io.github.professorengineergit.tentako.ui.listEnd
 import io.github.professorengineergit.tentako.ui.underBars
 import io.github.professorengineergit.tentako.features.more.MoreFeature
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -18,6 +22,8 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.Share
@@ -27,6 +33,8 @@ import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -35,12 +43,17 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.coerceAtLeast
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.professorengineergit.tentako.R
 import io.github.professorengineergit.tentako.ui.LocalCoveredEnd
@@ -51,8 +64,8 @@ import io.github.professorengineergit.tentako.features.issues.IssueIcons
 import io.github.professorengineergit.tentako.features.repos.ReadableWidth
 import io.github.professorengineergit.tentako.features.repos.repos
 import io.github.professorengineergit.tentako.features.repos.RepoIcons
+import io.github.professorengineergit.tentako.features.repos.compactCount
 import io.github.professorengineergit.tentako.features.repos.shareText
-import io.github.professorengineergit.tentako.ui.GroupCard
 import io.github.professorengineergit.tentako.ui.MainViewModel
 import io.github.professorengineergit.tentako.ui.MarkdownFile
 import io.github.professorengineergit.tentako.ui.ScreenScaffold
@@ -126,13 +139,30 @@ private fun ProfileBody(p: Profile, loader: Loader<Profile>, readme: Loader<Stri
     val following = pending?.let { it.method == "PUT" } ?: p.viewerIsFollowing
     val readable = Modifier.widthIn(max = ReadableWidth).fillMaxWidth()
     val list = rememberLazyListState()
+    val follow: (@Composable () -> Unit)? =
+        if (!p.isOrganization && !p.isViewer && (p.viewerCanFollow || p.viewerIsFollowing || PeopleApi.demo)) {
+            { FollowButton(p, following, loader) }
+        } else null
+    val achievements: (@Composable () -> Unit)? = if (!p.isOrganization) {
+        { AchievementsAction(p, main) }
+    } else null
+    val actions: (@Composable () -> Unit)? = if (follow != null || achievements != null) {
+        {
+            Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+                achievements?.invoke()
+                follow?.invoke()
+            }
+        }
+    } else null
     Box(Modifier.fillMaxSize()) {
         LazyColumn(Modifier.fillMaxSize(), list, horizontalAlignment = Alignment.CenterHorizontally, contentPadding = listEnd()) {
             item(key = "head") {
-                Column(readable.padding(start = 20.dp, end = 20.dp, top = 8.dp, bottom = 4.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    ProfileHeader(p, main, showLogin = false, extraFollowers = if (following == p.viewerIsFollowing) 0 else if (following) 1 else -1)
-                    if (!p.isOrganization && !p.isViewer && (p.viewerCanFollow || p.viewerIsFollowing || PeopleApi.demo)) FollowButton(p, following, loader)
-                    FailedChanges(tag)
+                Column(readable) {
+                    Column(Modifier.padding(start = 20.dp, end = 20.dp, top = 8.dp, bottom = 4.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        ProfileHeader(p, main, showLogin = false, extraFollowers = if (following == p.viewerIsFollowing) 0 else if (following) 1 else -1, action = actions)
+                        FailedChanges(tag)
+                    }
+                    ProfileEntries(p, main, Modifier.padding(start = 12.dp, end = 12.dp, top = 4.dp))
                 }
             }
             if (readme != null) item(key = "readme") { ReadmeSection(p.login, readme, readable) }
@@ -161,25 +191,47 @@ private fun ProfileBody(p: Profile, loader: Loader<Profile>, readme: Loader<Stri
                 }
             }
             if (!p.isOrganization) item(key = "orgs") { Box(readable) { OrganizationSection(p, p.isViewer, main) } }
-            item(key = "more") {
-                Column(readable) {
-                    SectionHeader(stringResource(R.string.people_more))
-                    GroupCard {
-                        LinkRow(stringResource(R.string.people_repositories), RepoIcons.Repo, p.repositoryCount) { main.navigate(PeopleFeature.screen("repos", p.login)) }
-                        if (!p.isViewer) LinkRow(stringResource(R.string.people_projects), IssueIcons.Project) { main.repos(listOf("projects", if (p.isOrganization) "org" else "user", p.login)) }
-                        if (p.isOrganization) {
-                            LinkRow(stringResource(R.string.people_people), TentakoIcons.Accounts) { main.navigate(PeopleFeature.screen("members", p.login)) }
-                            if (p.viewerIsMember) LinkRow(stringResource(R.string.people_teams), RepoIcons.People) { main.navigate(MoreFeature.screen("teams", p.login)) }
-                        } else {
-                            LinkRow(stringResource(R.string.people_starred), RepoIcons.Star, p.starredCount) { main.navigate(PeopleFeature.screen("starred", p.login)) }
-                            LinkRow(stringResource(R.string.people_gists), RepoIcons.Code, p.gistCount) { main.navigate(PeopleFeature.screen("gists", p.login)) }
-                            LinkRow(stringResource(R.string.people_achievements), PeopleIcons.Trophy, web = true) { main.webLink = "${Hosts.web}/${p.login}?tab=achievements" }
-                        }
-                    }
-                }
-            }
         }
         ToTop(list, Modifier.align(Alignment.BottomEnd).padding(bottom = LocalCoveredEnd.current))
+    }
+}
+
+private class ProfileEntry(val icon: ImageVector, val title: String, val count: Int? = null, val onClick: () -> Unit)
+
+@Composable
+private fun ProfileEntries(p: Profile, main: MainViewModel, modifier: Modifier = Modifier) {
+    val entries = buildList {
+        add(ProfileEntry(RepoIcons.Repo, stringResource(R.string.people_repositories), p.repositoryCount) { main.navigate(PeopleFeature.screen("repos", p.login)) })
+        if (!p.isViewer) add(ProfileEntry(IssueIcons.Project, stringResource(R.string.people_projects)) { main.repos(listOf("projects", if (p.isOrganization) "org" else "user", p.login)) })
+        if (p.isOrganization) {
+            add(ProfileEntry(TentakoIcons.Accounts, stringResource(R.string.people_people)) { main.navigate(PeopleFeature.screen("members", p.login)) })
+            if (p.viewerIsMember) add(ProfileEntry(RepoIcons.People, stringResource(R.string.people_teams)) { main.navigate(MoreFeature.screen("teams", p.login)) })
+        } else {
+            add(ProfileEntry(RepoIcons.Star, stringResource(R.string.people_starred), p.starredCount) { main.navigate(PeopleFeature.screen("starred", p.login)) })
+            add(ProfileEntry(RepoIcons.Code, stringResource(R.string.people_gists), p.gistCount) { main.navigate(PeopleFeature.screen("gists", p.login)) })
+        }
+    }
+    Row(modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        entries.forEach { ProfileEntryCell(it, Modifier.weight(1f)) }
+    }
+}
+
+@Composable
+private fun ProfileEntryCell(entry: ProfileEntry, modifier: Modifier = Modifier) {
+    val shape = RoundedCornerShape(50)
+    val colors = MaterialTheme.colorScheme
+    Column(
+        modifier.clip(shape).border(1.dp, colors.outlineVariant, shape).clickable(onClick = entry.onClick).padding(horizontal = 4.dp, vertical = 10.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(4.dp),
+    ) {
+        Icon(entry.icon, null, Modifier.size(18.dp), tint = colors.primary)
+        Text(
+            listOfNotNull(entry.title, entry.count?.let { compactCount(it) }).joinToString(" "),
+            style = MaterialTheme.typography.labelSmall, maxLines = 1, softWrap = false, textAlign = TextAlign.Center,
+            overflow = TextOverflow.Ellipsis,
+            autoSize = TextAutoSize.StepBased(minFontSize = 8.sp, maxFontSize = MaterialTheme.typography.labelSmall.fontSize, stepSize = 0.5.sp),
+        )
     }
 }
 
@@ -192,10 +244,23 @@ private fun FollowButton(p: Profile, following: Boolean, loader: Loader<Profile>
         sendFollow(p.login, next)
     }
     Box(Modifier.burstWhenOn(following)) {
-        if (following) FilledTonalButton(onClick = ::toggle, modifier = Modifier.fillMaxWidth()) {
+        val shape = RoundedCornerShape(50)
+        val padding = PaddingValues(horizontal = 16.dp)
+        if (following) FilledTonalButton(onClick = ::toggle, shape = shape, contentPadding = padding) {
             Icon(TentakoIcons.Done, null, Modifier.size(18.dp))
-            Text(stringResource(R.string.people_following_state), Modifier.padding(start = 8.dp))
+            Text(stringResource(R.string.people_following_state), Modifier.padding(start = 8.dp), maxLines = 1)
         }
-        else Button(onClick = ::toggle, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.people_follow)) }
+        else Button(onClick = ::toggle, shape = shape, contentPadding = padding) { Text(stringResource(R.string.people_follow), maxLines = 1) }
+    }
+}
+
+@Composable
+private fun AchievementsAction(p: Profile, main: MainViewModel) {
+    OutlinedButton(
+        onClick = { main.webLink = "${Hosts.web}/${p.login}?tab=achievements" },
+        shape = RoundedCornerShape(50), contentPadding = PaddingValues(horizontal = 12.dp),
+    ) {
+        Icon(PeopleIcons.Trophy, null, Modifier.size(18.dp))
+        Text(stringResource(R.string.people_achievements), Modifier.padding(start = 6.dp), maxLines = 1)
     }
 }
