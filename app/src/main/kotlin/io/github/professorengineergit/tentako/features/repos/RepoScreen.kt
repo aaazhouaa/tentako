@@ -50,6 +50,7 @@ import androidx.compose.ui.unit.sp
 import io.github.professorengineergit.tentako.background.ReleaseWatch
 import io.github.professorengineergit.tentako.core.Hosts
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
@@ -118,6 +119,7 @@ import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -298,11 +300,12 @@ fun RepoScreen(repo: String, main: MainViewModel) {
                         }
                     }
                     val forkAction: (@Composable () -> Unit)? = if (own || forked) null else {
-                        { NameAction(stringResource(R.string.repos_button_fork)) { change { forkDialog = true } } }
+                        { NameAction(stringResource(R.string.repos_button_fork), RepoIcons.Fork) { change { forkDialog = true } } }
                     }
                     RepoHeader(r, shownStars(r.stars, atLoad, starred), main, pulls, watchAction, forkAction) { modifier, stacked ->
                         HeaderButton(TentakoIcons.Release, R.string.repos_releases, R.string.repos_releases, modifier, stacked) { main.repos(RepoPaths.section(r.fullName, RepoSection.RELEASES)) }
                         HeaderButton(TentakoIcons.Commit, R.string.repos_commits, R.string.repos_commits, modifier, stacked) { main.repos(RepoPaths.code(r.fullName, CodeKind.COMMITS, r.defaultBranch)) }
+                        HeaderButton(RepoIcons.Branch, R.string.repos_branches, R.string.repos_branches, modifier, stacked) { main.repos(RepoPaths.section(r.fullName, RepoSection.BRANCHES)) }
                         HeaderButton(RepoIcons.Tag, R.string.repos_tags, R.string.repos_tags, modifier, stacked) { main.repos(RepoPaths.section(r.fullName, RepoSection.TAGS)) }
                     }
                     Entries(r, main, pulls)
@@ -379,8 +382,13 @@ private fun RepoHeader(
                         r.fullName.substringAfter('/'), style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.SemiBold,
                         maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false),
                     )
-                    watch?.invoke()
-                    fork?.invoke()
+                    if (watch != null || fork != null) Row(
+                        Modifier.padding(start = 10.dp), horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        watch?.invoke()
+                        fork?.invoke()
+                    }
                 }
             }
         }
@@ -492,32 +500,40 @@ private fun Count(number: String, text: String, onClick: (() -> Unit)?) {
     )
 }
 
-/** three equal buttons in one row. all put the sign over the label when one label needs it */
+/** equal buttons in one row. all put the sign over the label when one label needs it */
 @Composable
 private fun HeaderButtons(buttons: @Composable RowScope.(Modifier, stacked: Boolean) -> Unit) {
-    val labels = listOf(R.string.repos_releases, R.string.repos_commits, R.string.repos_tags).map { stringResource(it) }
+    val labels = listOf(R.string.repos_releases, R.string.repos_commits, R.string.repos_branches, R.string.repos_tags).map { stringResource(it) }
     val measurer = rememberTextMeasurer()
     val style = MaterialTheme.typography.labelLarge
     val gap = 6.dp
     BoxWithConstraints(Modifier.widthIn(max = 480.dp).fillMaxWidth()) {
         val density = LocalDensity.current
         val widest = remember(labels, style, density) { with(density) { labels.maxOf { measurer.measure(it, style, maxLines = 1).size.width }.toDp() } }
-        val stacked = widest + ButtonSign + ButtonGap + ButtonEdge * 2 + 2.dp > (maxWidth - gap * 2) / 3
+        val stacked = widest + ButtonSign + ButtonGap + ButtonEdge * 2 + 2.dp > (maxWidth - gap * (labels.size - 1)) / labels.size
         Row(horizontalArrangement = Arrangement.spacedBy(gap)) { buttons(Modifier.weight(1f), stacked) }
     }
 }
 
 private val ButtonSign = 18.dp
 private val ButtonGap = 4.dp
-private val ButtonEdge = 8.dp
+private val ButtonEdge = 4.dp
 
 /** a short action right of the repository name */
 @Composable
-private fun NameAction(text: String, onClick: () -> Unit) {
-    Text(
-        text, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary, maxLines = 1,
-        modifier = Modifier.clip(RoundedCornerShape(8.dp)).clickable(onClick = onClick).padding(horizontal = 8.dp, vertical = 6.dp),
-    )
+private fun NameAction(text: String, icon: ImageVector? = null, onClick: () -> Unit) {
+    val shape = RoundedCornerShape(50)
+    Row(
+        modifier = Modifier.clip(shape).border(1.dp, MaterialTheme.colorScheme.outlineVariant, shape)
+            .clickable(onClick = onClick).padding(horizontal = 8.dp, vertical = 4.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        if (icon != null) {
+            Icon(icon, null, Modifier.size(16.dp), tint = MaterialTheme.colorScheme.primary)
+            Spacer(Modifier.width(4.dp))
+        }
+        Text(text, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary, maxLines = 1)
+    }
 }
 
 /** [label] is short, null while unknown. [full] is what it means, for TalkBack */
@@ -629,16 +645,17 @@ private fun Entries(r: Repo, main: MainViewModel, pulls: Int) {
     val repo = r.fullName
     val web = "${Hosts.web}/$repo"
     val marks = CodeBookmarks.state.collectAsStateWithLifecycle().value.count { it.isIn(repo) }
+    var actionsAt = 0
     val items = buildList {
         add(Section(RepoIcons.Code, stringResource(R.string.repos_code), r.defaultBranch) { main.repos(RepoPaths.code(repo, CodeKind.TREE, r.defaultBranch)) })
         if (marks > 0) add(Section(RepoIcons.Bookmark, stringResource(R.string.repos_bookmarks), "$marks") { main.repos(listOf("bookmarks", repo)) })
         if (r.hasIssues) add(Section(TentakoIcons.IssueOpen, stringResource(R.string.repos_issues), issues?.let { compactCount(it) }) { main.navigate(Route.Screen("issues", listOf(repo, "issues"))) })
         if (r.hasPulls) add(Section(TentakoIcons.PullRequest, stringResource(R.string.repos_pulls), pulls?.let { compactCount(it) }) { main.repos(RepoPaths.section(repo, RepoSection.PULLS)) })
+        actionsAt = size
         add(Section(TentakoIcons.Checks, stringResource(R.string.repos_actions)) { main.navigate(Route.Screen("actions", listOf(repo))) })
         if (r.hasDiscussions) add(Section(TentakoIcons.Discussion, stringResource(R.string.repos_discussions)) { main.openLink("$web/discussions") })
         if (r.canPush) add(Section(io.github.professorengineergit.tentako.features.issues.IssueIcons.Project, stringResource(R.string.repos_projects)) { main.repos(listOf("projects", "repo", repo)) })
         if (r.hasWiki) add(Section(RepoIcons.Wiki, stringResource(R.string.repos_wiki)) { main.repos(listOf(repo, "wiki")) })
-        add(Section(RepoIcons.Branch, stringResource(R.string.repos_branches)) { main.repos(RepoPaths.section(repo, RepoSection.BRANCHES)) })
         add(Section(RepoIcons.Shield, stringResource(R.string.repos_security)) { main.repos(listOf(repo, "security")) })
         add(Section(RepoIcons.Graph, stringResource(R.string.repos_insights)) { main.repos(listOf(repo, "insights")) })
         if (r.isAdmin) add(Section(Icons.Outlined.Settings, stringResource(R.string.repos_settings_repo)) { main.repos(listOf(repo, "settings")) })
@@ -656,19 +673,41 @@ private fun Entries(r: Repo, main: MainViewModel, pulls: Int) {
             }
         }
     } else {
-        // the readme says what this is, it should not start two screens down
-        var all by rememberSaveable(repo) { mutableStateOf(false) }
-        val first = if (marks > 0) FIRST_SECTIONS + 1 else FIRST_SECTIONS
         GroupCard {
-            (if (all) items else items.take(first)).forEach { Entry(it.icon, it.title, it.detail, onClick = it.onClick) }
-            if (items.size > first) Entry(if (all) RepoIcons.Up else RepoIcons.Down, stringResource(if (all) R.string.repos_less else R.string.more)) { all = !all }
+            items.take(actionsAt).forEach { Entry(it.icon, it.title, it.detail, onClick = it.onClick) }
+            EntryGrid(items.drop(actionsAt))
         }
     }
 }
 
-private const val FIRST_SECTIONS = 5
-
 private class Section(val icon: ImageVector, val title: String, val detail: String? = null, val onClick: () -> Unit)
+
+@Composable
+private fun EntryGrid(items: List<Section>) {
+    if (items.isEmpty()) return
+    Row(
+        Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 6.dp),
+        horizontalArrangement = Arrangement.spacedBy(4.dp),
+    ) {
+        items.forEach { item -> EntryCell(item, Modifier.weight(1f)) }
+    }
+}
+
+@Composable
+private fun EntryCell(item: Section, modifier: Modifier = Modifier) {
+    Column(
+        modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).clickable(onClick = item.onClick).padding(horizontal = 2.dp, vertical = 10.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(6.dp),
+    ) {
+        Icon(item.icon, null, Modifier.size(20.dp), tint = MaterialTheme.colorScheme.primary)
+        Text(
+            item.title, style = MaterialTheme.typography.labelSmall, maxLines = 1, softWrap = false, textAlign = TextAlign.Center,
+            overflow = TextOverflow.Ellipsis,
+            autoSize = TextAutoSize.StepBased(minFontSize = 7.sp, maxFontSize = MaterialTheme.typography.labelSmall.fontSize, stepSize = 0.5.sp),
+        )
+    }
+}
 
 @Composable
 private fun Entry(icon: ImageVector, title: String, detail: String? = null, onClick: () -> Unit) {
