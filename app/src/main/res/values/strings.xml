@@ -71,6 +71,7 @@
     <string name="stale_limited">GitHub\'s limit is reached. Showing the copy from %1$s.</string>
     <string name="problem_offline">No connection, and nothing saved yet.</string>
     <string name="problem_rate_limit">GitHub\'s request limit is reached. It resets at %1$s.</string>
+    <string name="rate_paused">Too many requests, paused for 60 seconds</string>
     <string name="problem_needs_account">GitHub only shows this to people who are signed in.</string>
     <string name="problem_unauthorized">GitHub did not accept the sign-in. Sign in again.</string>
     <string name="problem_forbidden">GitHub refused: %1$s</string>

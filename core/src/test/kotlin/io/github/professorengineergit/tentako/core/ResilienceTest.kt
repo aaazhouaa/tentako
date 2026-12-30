@@ -2,6 +2,8 @@ package io.github.professorengineergit.tentako.core
 
 import java.io.File
 import java.nio.file.Files
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.withContext
 import mockwebserver3.MockResponse
@@ -19,6 +21,7 @@ class ResilienceTest {
     private lateinit var dir: File
     private var now = 1_000_000L
     private lateinit var api: GitHubApi
+    private lateinit var limits: RateLimits
 
     private val notification = """[{"id":"1","unread":true,"reason":"mention","updated_at":"2026-01-02T03:04:05Z",
         "subject":{"title":"Hi","type":"Issue","url":"https://api.github.com/repos/o/r/issues/1"},
@@ -27,7 +30,7 @@ class ResilienceTest {
     @Before fun setUp() {
         server.start()
         dir = Files.createTempDirectory("tentako").toFile()
-        val limits = RateLimits(isApi = { true }, clock = { now })
+        limits = RateLimits(isApi = { true }, clock = { now })
         val client = Http.client(File(dir, "http"), limits)
         api = GitHubApi({ "token" }, client, ResponseStore(File(dir, "store")), server.url("").toString().trimEnd('/'), clock = { now })
     }
@@ -106,6 +109,25 @@ class ResilienceTest {
             assertEquals(now + 600_000, e.resetAt)
         }
         now += 601_000
+        server.enqueue(ok(notification))
+        assertNull(api.notifications(includeRead = true, refresh = true).stale)
+    }
+
+    @Test fun aSecondaryLimitWithoutHintsPausesForAMinuteAndSaysSo() = runTest {
+        server.enqueue(ok(notification))
+        api.notifications(includeRead = true)
+        var paused = 0
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { limits.paused.collect { paused++ } }
+        server.enqueue(
+            MockResponse.Builder().code(403)
+                .body("""{"message":"You have exceeded a secondary rate limit. Please wait a few minutes before you try again."}""").build(),
+        )
+        assertEquals(Staleness.RATE_LIMITED, api.notifications(includeRead = true, refresh = true).stale)
+        assertEquals(1, paused)
+        // no request goes out during the pause
+        assertEquals(Staleness.RATE_LIMITED, api.notifications(includeRead = true, refresh = true).stale)
+        assertEquals(2, server.requestCount)
+        now += 61_000
         server.enqueue(ok(notification))
         assertNull(api.notifications(includeRead = true, refresh = true).stale)
     }

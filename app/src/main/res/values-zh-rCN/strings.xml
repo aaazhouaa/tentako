@@ -70,6 +70,7 @@
     <string name="stale_limited">已达到 GitHub 的限制。显示的是 %1$s 的副本。</string>
     <string name="problem_offline">没有网络连接，也没有已保存的内容。</string>
     <string name="problem_rate_limit">已达到 GitHub 的请求限制，将于 %1$s 重置。</string>
+    <string name="rate_paused">请求过于频繁，已暂停 60 秒</string>
     <string name="problem_needs_account">GitHub 仅向已登录的用户显示此内容。</string>
     <string name="problem_unauthorized">GitHub 未接受此次登录，请重新登录。</string>
     <string name="problem_forbidden">GitHub 拒绝了请求：%1$s</string>

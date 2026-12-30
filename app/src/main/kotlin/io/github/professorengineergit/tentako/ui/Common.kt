@@ -65,6 +65,8 @@ class Snack(
     @StringRes val action: Int? = null,
     val quantity: Int? = null,
     val web: String? = null,
+    /** ms on screen; null takes the usual time for a message */
+    val duration: Long? = null,
     val onAction: (() -> Unit)? = null,
 )
 
@@ -88,6 +90,7 @@ object Snacks {
     fun remaining(item: ShownSnack, context: Context): Long {
         val now = SystemClock.elapsedRealtime()
         item.until?.let { return it - now }
+        item.snack.duration?.let { return it }
         val usual = if (item.snack.action != null) 8_000L else 4_000L
         val time = if (slowReader(context)) maxOf(usual, 10_000L) else usual
         startedAt.getOrPut(item) { now }.let { return it + time - now }

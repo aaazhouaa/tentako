@@ -70,6 +70,7 @@
     <string name="stale_limited">GitHubs Limit ist erreicht. Angezeigt wird der Stand von %1$s.</string>
     <string name="problem_offline">Keine Verbindung und noch nichts gespeichert.</string>
     <string name="problem_rate_limit">GitHubs Anfragelimit ist erreicht. Es wird um %1$s zurückgesetzt.</string>
+    <string name="rate_paused">Zu viele Anfragen, 60 Sekunden pausiert</string>
     <string name="problem_needs_account">Das zeigt GitHub nur, wenn du angemeldet bist.</string>
     <string name="problem_unauthorized">GitHub hat die Anmeldung nicht angenommen. Melde dich neu an.</string>
     <string name="problem_forbidden">GitHub hat abgelehnt: %1$s</string>

@@ -155,6 +155,9 @@ private fun AppContent(main: MainViewModel, session: Session.Kind, identity: Str
         }
     }
     LaunchedEffect(main) {
+        AppGraph.limits.paused.collect { Snacks.show(Snack(R.string.rate_paused, duration = 3_000)) }
+    }
+    LaunchedEffect(main) {
         AppGraph.outbox.refused.collect { item ->
             Snacks.show(Snack(R.string.outbox_refused, listOf(item.describe(context), item.error.orEmpty()), R.string.outbox_show) {
                 main.navigate(Route.SettingsPage(Page.DATA.key + "#pending"))

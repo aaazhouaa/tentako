@@ -7,17 +7,22 @@ import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicInteger
 import kotlin.coroutines.CoroutineContext
+import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import okhttp3.Cache
 import okhttp3.CacheControl
+import okhttp3.Dispatcher
 import okhttp3.HttpUrl
 import okhttp3.Interceptor
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import okhttp3.Response
+import okhttp3.ResponseBody.Companion.toResponseBody
 
 open class GitHubException(val code: Int, message: String) : IOException(message)
 
@@ -76,6 +81,10 @@ class RateLimits(
     private val current = MutableStateFlow<Map<String, RateLimit>>(emptyMap())
     val state: StateFlow<Map<String, RateLimit>> = current.asStateFlow()
     private val blocked = ConcurrentHashMap<String, Long>()
+    private val pauseFlow = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
+
+    /** a secondary limit paused the account for a minute, so the screen can say so */
+    val paused: SharedFlow<Unit> = pauseFlow.asSharedFlow()
 
     /** GitHub's clock minus this phone's, ms */
     @Volatile var ahead: Long = 0L
@@ -115,10 +124,23 @@ class RateLimits(
                 retryAfter != null -> blocked[mine] = clock() + retryAfter * 1000
                 remaining == 0 && resetAt != null -> blocked[mine] = resetAt
                 // secondary limit without hints, GitHub says wait at least a minute
-                response.code == 429 -> blocked[mine] = clock() + 60_000
+                response.code == 429 -> pause(mine)
+                secondaryLimit(response) -> pause(mine)
             }
         }
         return response
+    }
+
+    private fun pause(mine: String) {
+        blocked[mine] = clock() + 60_000
+        pauseFlow.tryEmit(Unit)
+    }
+
+    /** 403 for too many requests at once; other 403s (no access) are not a pause */
+    private fun secondaryLimit(response: Response): Boolean {
+        if (response.code != 403) return false
+        val body = runCatching { response.peekBody(4096).string() }.getOrNull() ?: return false
+        return body.contains("secondary rate limit", ignoreCase = true) || body.contains("abuse detection", ignoreCase = true)
     }
 }
 
@@ -166,10 +188,11 @@ internal class CacheFallback(private val limits: RateLimits) : Interceptor {
             }
         }
         if (serverBusy(response.code)) {
-            stored(chain, request, Staleness.OFFLINE)?.let { saved ->
-                response.close()
-                return saved
-            }
+            // a chain may only have one response open: keep the busy one, close it, then look for a saved copy
+            val busy = response.newBuilder().body(response.body.bytes().toResponseBody(response.body.contentType())).build()
+            response.close()
+            stored(chain, request, Staleness.OFFLINE)?.let { return it }
+            return busy
         }
         return response
     }
@@ -211,9 +234,16 @@ object Http {
 
     const val STALE_HEADER = "X-Tentako-Stale"
 
+    /** one page asks api.github.com for a dozen things at once; OkHttp's default of 5 per host made them queue */
+    private val dispatcher = Dispatcher().apply {
+        maxRequests = 64
+        maxRequestsPerHost = 6
+    }
+
     /** App-wide client. ETags make unchanged refetches free, 304s don't count against the limit. */
     fun client(cacheDir: File?, limits: RateLimits, cacheBytes: Long = 64L * 1024 * 1024): OkHttpClient =
         OkHttpClient.Builder()
+            .dispatcher(dispatcher)
             .apply { if (cacheDir != null) cache(Cache(cacheDir, cacheBytes)) }
             .addInterceptor(CacheFallback(limits))
             .addNetworkInterceptor(KeepSearches(limits))

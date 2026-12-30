@@ -192,14 +192,18 @@ object AppGraph {
 
     /** images in private repos live on raw.githubusercontent.com and need the token, nothing else gets it */
     val imageHttp: okhttp3.OkHttpClient by lazy {
-        okhttp3.OkHttpClient.Builder().addInterceptor { chain ->
-            val request = chain.request()
-            val token = session.token
-            // that host belongs to github.com, a company server's token has no business there
-            if (token != null && !Hosts.enterprise && request.url.host == "raw.githubusercontent.com" && request.url.isHttps) {
-                chain.proceed(request.newBuilder().header("Authorization", "token $token").build())
-            } else chain.proceed(request)
-        }.build()
+        // same connection pool and dispatcher as the API, so both reuse connections; no cache, Coil keeps its own
+        http.newBuilder()
+            .cache(null)
+            .apply { interceptors().clear(); networkInterceptors().clear() }
+            .addInterceptor { chain ->
+                val request = chain.request()
+                val token = session.token
+                // that host belongs to github.com, a company server's token has no business there
+                if (token != null && !Hosts.enterprise && request.url.host == "raw.githubusercontent.com" && request.url.isHttps) {
+                    chain.proceed(request.newBuilder().header("Authorization", "token $token").build())
+                } else chain.proceed(request)
+            }.build()
     }
 
     /** For raw.githubusercontent.com and such. Null on 404 so callers can tell missing from broken. */
