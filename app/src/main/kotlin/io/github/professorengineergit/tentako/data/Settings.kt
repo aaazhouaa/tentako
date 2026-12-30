@@ -28,7 +28,7 @@ enum class WebMode { IN_APP_TAB, BROWSER }
 data class Settings(
     // Appearance
     val theme: ThemeMode = ThemeMode.SYSTEM,
-    val palette: Palette = Palette.WALLPAPER,
+    val palette: Palette = Palette.ONE,
     val pureBlack: Boolean = false,
     val density: RowDensity = RowDensity.COMFORTABLE,
     val dates: DateStyle = DateStyle.RELATIVE,
@@ -84,9 +84,9 @@ data class Settings(
     val swipeBlend: Float = 0.55f,
     val swipeReach: Float = 0.5f,
     val swipeSway: Float = 0.4f,
-    val haptics: Boolean = true,
+    val haptics: Boolean = false,
     val winter: Winter = Winter(),
-    val accent: Accent = Accent.PALETTE,
+    val accent: Accent = Accent.TEAL,
     // Confirmations
     val confirmBulk: Boolean = true,
     val confirmSend: Boolean = false,
