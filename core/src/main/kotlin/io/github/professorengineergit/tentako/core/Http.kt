@@ -136,7 +136,14 @@ internal class KeepSearches(private val limits: RateLimits) : Interceptor {
     }
 }
 
-/** Offline or rate limited: serve GETs from the HTTP cache, marked with [Http.STALE_HEADER]. */
+/** GitHub's "No server is currently available" and other momentary server answers, worth another try */
+internal fun serverBusy(code: Int): Boolean = code == 500 || code == 502 || code == 503 || code == 504
+
+/** how often a read is asked again after a busy answer, and how long the first wait is */
+internal const val RETRY_TRIES = 2
+internal const val RETRY_DELAY_MS = 500L
+
+/** Offline, rate limited or GitHub busy: serve GETs from the HTTP cache, marked with [Http.STALE_HEADER]. */
 internal class CacheFallback(private val limits: RateLimits) : Interceptor {
     override fun intercept(chain: Interceptor.Chain): Response {
         val departure = Departure()
@@ -148,7 +155,7 @@ internal class CacheFallback(private val limits: RateLimits) : Interceptor {
             }
         }
         val response = try {
-            chain.proceed(request)
+            attempt(chain, request)
         } catch (e: IOException) {
             return stored(chain, request, Staleness.OFFLINE) ?: throw OfflineException(e, departure.left)
         }
@@ -158,7 +165,26 @@ internal class CacheFallback(private val limits: RateLimits) : Interceptor {
                 return stored(chain, request, Staleness.RATE_LIMITED) ?: throw RateLimitException(until)
             }
         }
+        if (serverBusy(response.code)) {
+            stored(chain, request, Staleness.OFFLINE)?.let { saved ->
+                response.close()
+                return saved
+            }
+        }
         return response
+    }
+
+    /** a GET can safely go out again; GitHub's 5xx asks for the request to be resubmitted */
+    private fun attempt(chain: Interceptor.Chain, request: Request): Response {
+        if (request.method != "GET" || request.cacheControl.onlyIfCached) return chain.proceed(request)
+        var tries = 0
+        while (true) {
+            val response = chain.proceed(request)
+            if (!serverBusy(response.code) || tries >= RETRY_TRIES) return response
+            response.close()
+            TimeUnit.MILLISECONDS.sleep(RETRY_DELAY_MS shl tries)
+            tries++
+        }
     }
 
     private fun stored(chain: Interceptor.Chain, request: Request, why: Staleness): Response? {

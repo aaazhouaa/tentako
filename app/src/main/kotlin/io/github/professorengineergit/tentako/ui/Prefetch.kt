@@ -26,13 +26,6 @@ object Prefetch {
         model(owner, RepoModels.readmeKey(repo)) { RepoModels.readme(repo) }
     }
 
-    /** one level below a repo: the code root */
-    fun repoDepth(owner: ViewModelStoreOwner, repo: String, branch: String) {
-        model(owner, "repos:contents:$repo:$branch:") {
-            io.github.professorengineergit.tentako.features.repos.LoadModel { io.github.professorengineergit.tentako.features.repos.ReposSource.contents(repo, branch, "", it) }
-        }
-    }
-
     fun issues(owner: ViewModelStoreOwner, repo: String) {
         val m = model(owner, "issues:list:$repo:") { IssueSearchModel(listOf("repo:$repo")) }
         m.apply(IssueFilter.parse(IssuesSettings.value.defaultList.filter.visibleQuery()))

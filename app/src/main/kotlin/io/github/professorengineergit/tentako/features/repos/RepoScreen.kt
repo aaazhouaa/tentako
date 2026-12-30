@@ -168,13 +168,14 @@ fun RepoScreen(repo: String, main: MainViewModel) {
     var pulls by remember { mutableIntStateOf(0) }
     val session by AppGraph.session.state.collectAsStateWithLifecycle()
     val guest = session == Session.Kind.GUEST
-    val star: LoadModel<Boolean> = viewModel(key = "repos:star:$repo:$guest") { LoadModel(autoLoad = !guest) { now(ReposSource.isStarred(repo)) } }
-    val watch: LoadModel<WatchState> = viewModel(key = "repos:watch:$repo:$guest") { LoadModel(autoLoad = !guest) { now(ReposSource.watchState(repo)) } }
-    val fork: LoadModel<Boolean> = viewModel(key = "repos:forked:$repo:$guest") { LoadModel(autoLoad = !guest) { now(ReposSource.forkedByMe(repo)) } }
-    // the rest of the page starts now too, not after the first answer
-    viewModel(key = RepoModels.countsKey(repo)) { RepoModels.counts(repo) }
-    viewModel(key = RepoModels.readmeKey(repo)) { RepoModels.readme(repo) }
-    languagesModel(repo)
+    val star: LoadModel<Boolean> = viewModel(key = "repos:star:$repo:$guest") { LoadModel(autoLoad = false) { now(ReposSource.isStarred(repo)) } }
+    val watch: LoadModel<WatchState> = viewModel(key = "repos:watch:$repo:$guest") { LoadModel(autoLoad = false) { now(ReposSource.watchState(repo)) } }
+    val fork: LoadModel<Boolean> = viewModel(key = "repos:forked:$repo:$guest") { LoadModel(autoLoad = false) { now(ReposSource.forkedByMe(repo)) } }
+    // the rest of the page follows the repo, so one tap does not send GitHub everything at once
+    LaunchedEffect(loaded != null) {
+        if (loaded == null || guest) return@LaunchedEffect
+        listOf(star, watch, fork).forEach { if (it.state.value.loaded == null) it.load(false) }
+    }
     val pending by AppGraph.outbox.state.collectAsStateWithLifecycle()
     val starState by star.state.collectAsStateWithLifecycle()
     val watchState by watch.state.collectAsStateWithLifecycle()
@@ -204,7 +205,6 @@ fun RepoScreen(repo: String, main: MainViewModel) {
     io.github.professorengineergit.tentako.ui.PrefetchWhenIdle(loaded?.fullName) { owner ->
         val r = loaded ?: return@PrefetchWhenIdle
         if (r.hasIssues) io.github.professorengineergit.tentako.ui.Prefetch.issues(owner, repo)
-        io.github.professorengineergit.tentako.ui.Prefetch.repoDepth(owner, repo, r.defaultBranch)
     }
 
     /** changes need an account */

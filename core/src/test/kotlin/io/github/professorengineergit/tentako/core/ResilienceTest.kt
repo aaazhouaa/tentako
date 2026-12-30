@@ -138,6 +138,38 @@ class ResilienceTest {
         assertEquals(3, saved.value.total)
     }
 
+    @Test fun aBusyGitHubIsAskedAgain() = runTest {
+        server.enqueue(MockResponse.Builder().code(503).body("""{"message":"No server is currently available to service your request."}""").build())
+        server.enqueue(ok("""{"a":1}"""))
+        val loaded = api.read("/repos/o/r") { it }
+        assertEquals("""{"a":1}""", loaded.value)
+        assertNull(loaded.stale)
+        assertEquals(2, server.requestCount)
+    }
+
+    @Test fun whenGitHubStaysBusyTheSavedCopyIsShown() = runTest {
+        server.enqueue(ok(notification))
+        api.notifications(includeRead = true)
+        repeat(3) { server.enqueue(MockResponse.Builder().code(503).body("""{"message":"busy"}""").build()) }
+        val again = api.notifications(includeRead = true, refresh = true)
+        assertEquals(Staleness.OFFLINE, again.stale)
+        assertEquals("Hi", again.value.single().title)
+        assertEquals(4, server.requestCount)
+    }
+
+    @Test fun aBusyGraphQlIsAskedAgainAndFallsBackToTheLastAnswer() = runTest {
+        fun answer(login: String) = """{"data":{"viewer":{"login":"$login"}}}"""
+        server.enqueue(ok(answer("me")))
+        assertEquals(answer("me"), api.query("query { viewer { login } }", key = "viewer").value)
+        server.enqueue(MockResponse.Builder().code(503).body("""{"message":"busy"}""").build())
+        server.enqueue(ok(answer("you")))
+        assertEquals(answer("you"), api.query("query { viewer { login } }", key = "viewer").value)
+        repeat(3) { server.enqueue(MockResponse.Builder().code(503).body("""{"message":"busy"}""").build()) }
+        val saved = api.query("query { viewer { login } }", key = "viewer")
+        assertEquals(Staleness.OFFLINE, saved.stale)
+        assertEquals(answer("you"), saved.value)
+    }
+
     @Test fun badThreadIdsNeverReachTheNetwork() = runTest {
         try {
             api.markDone("1/../../user")

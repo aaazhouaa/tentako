@@ -7,6 +7,7 @@ import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
@@ -330,27 +331,36 @@ class GitHubApi(
             put("query", query)
             put("variables", variables)
         }.toString()
-        return try {
-            val request = request(Hosts.graphqlFor(api)).post(payload.toRequestBody(JSON_MEDIA)).build()
-            client.newCall(request).executeAsync().use { response ->
-                val body = withContext(Dispatchers.IO) { response.body.string() }
-                if (!response.isSuccessful) throw failure(response, body)
-                val errors = withContext(Dispatchers.Default) { json.decodeFromString<GraphQlErrors>(body).errors }
-                if (!errors.isNullOrEmpty() && !(partial && hasData(body))) {
-                    val notFound = errors.any { it.type == "NOT_FOUND" }
-                    throw GitHubException(if (notFound) 404 else 422, errors.first().message)
+        val request = request(Hosts.graphqlFor(api)).post(payload.toRequestBody(JSON_MEDIA)).build()
+        var tries = 0
+        while (true) {
+            val page = try {
+                client.newCall(request).executeAsync().use { response ->
+                    val body = withContext(Dispatchers.IO) { response.body.string() }
+                    if (serverBusy(response.code) && tries < RETRY_TRIES) null else {
+                        if (!response.isSuccessful) throw failure(response, body)
+                        val errors = withContext(Dispatchers.Default) { json.decodeFromString<GraphQlErrors>(body).errors }
+                        if (!errors.isNullOrEmpty() && !(partial && hasData(body))) {
+                            val notFound = errors.any { it.type == "NOT_FOUND" }
+                            throw GitHubException(if (notFound) 404 else 422, errors.first().message)
+                        }
+                        if (key != null) withContext(Dispatchers.IO) { store?.put(key, body) }
+                        Page(body, clock(), null, response.headers)
+                    }
                 }
-                if (key != null) withContext(Dispatchers.IO) { store?.put(key, body) }
-                Page(body, clock(), null, response.headers)
+            } catch (e: IOException) {
+                val why = when {
+                    e is RateLimitException -> Staleness.RATE_LIMITED
+                    e is OfflineException -> Staleness.OFFLINE
+                    e is GitHubException && serverBusy(e.code) -> Staleness.OFFLINE
+                    else -> throw e
+                }
+                val saved = key?.let { withContext(Dispatchers.IO) { store?.get(it) } } ?: throw e
+                return Page(saved.body, saved.savedAt, why, Headers.headersOf())
             }
-        } catch (e: IOException) {
-            val why = when (e) {
-                is RateLimitException -> Staleness.RATE_LIMITED
-                is OfflineException -> Staleness.OFFLINE
-                else -> throw e
-            }
-            val saved = key?.let { withContext(Dispatchers.IO) { store?.get(it) } } ?: throw e
-            Page(saved.body, saved.savedAt, why, Headers.headersOf())
+            if (page != null) return page
+            delay(RETRY_DELAY_MS shl tries)
+            tries++
         }
     }
 
