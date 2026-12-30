@@ -158,7 +158,7 @@ fun DetailScreen(model: DetailViewModel, main: MainViewModel, focusComment: Long
         state.loaded?.fetchedAt, failed = state.loaded == null && state.problem != null, busy = state.loading,
         scopes = remember(model) { setOf(Freshness.thread(model.repository, model.number)) },
     ) { model.revalidate(it) }
-    MarksRead(model.repository, model.number, state.loaded?.fetchedAt, answered = state.pending.any { it.kind == Outbox.Kind.COMMENT && it.error == null })
+    MarksRead(model.repository, model.number, state.loaded?.fetchedAt, answered = state.pending.any { it.kind == Outbox.Kind.COMMENT && it.error == null }) { model.revalidate(true) }
     val thread = state.loaded?.value
     val webUrl = thread?.webUrl ?: "${Hosts.web}/${model.repository}/issues/${model.number}"
     var composing by rememberSaveable { mutableStateOf(false) }
@@ -205,7 +205,7 @@ fun DetailScreen(model: DetailViewModel, main: MainViewModel, focusComment: Long
             )
         },
         // low windows keep their height for the text
-        bottomBar = { if (thread != null && !low) CommentBar(model, block, guest) { if (guest) main.leaveGuest() else { focus = false; composing = true } } },
+        bottomBar = { MeasuredBar { if (thread != null && !low) CommentBar(model, block, guest) { if (guest) main.leaveGuest() else { focus = false; composing = true } } } },
         floatingActionButton = {
             if (thread != null && low && block == null && !guest) FloatingActionButton(onClick = { focus = false; composing = true }) {
                 Icon(Icons.Outlined.Edit, stringResource(R.string.write_comment))
@@ -418,7 +418,7 @@ private fun Conversation(
             }
         }
         // beside the comment button where that floats
-        ToTop(list, Modifier.align(Alignment.BottomEnd).padding(end = if (low && block == null) 72.dp else 0.dp))
+        ToTop(list, Modifier.align(Alignment.BottomEnd).padding(end = if (low && block == null) 72.dp else 0.dp), downFromStart = true)
     }
 }
 

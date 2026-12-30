@@ -29,6 +29,7 @@
     <string name="section_needs_you">Needs you</string>
     <string name="section_yours">Yours</string>
     <string name="section_rest">Everything else</string>
+    <string name="section_read">Read</string>
     <string name="empty_inbox">All caught up</string>
     <string name="empty_inbox_text">New notifications from GitHub show up here.</string>
     <string name="retry">Try again</string>
@@ -331,7 +332,7 @@
     <string name="update_connecting">Connecting…</string>
     <string name="update_waiting">Waiting for the internet…</string>
     <string name="update_progress">%1$d%% · %2$s of %3$s</string>
-    <string name="update_slow">This is taking long. You can also get the APK from GitHub.</string>
+    <string name="update_browser">Download in browser</string>
     <string name="update_goes_on">The update keeps downloading. You\'ll find it in the settings under Updates</string>
     <string name="update_failed_space">Download failed. There isn\'t enough space on your phone</string>
     <string name="update_failed_damaged">The download arrived damaged and was deleted. Try again</string>
@@ -375,6 +376,7 @@
     <string name="palette_one" translatable="false">One</string>
     <string name="problem_scopes">Your sign-in lacks a permission GitHub requires for this. Sign in again to add it. With your own token, tick the missing scope on GitHub.</string>
     <string name="to_top">Back to top</string>
+    <string name="to_bottom">Jump to the end</string>
     <string name="signin_enterprise_invalid">This is not a server address. For github.com, turn the switch off.</string>
     <string name="share_no_link">No GitHub link in this text</string>
     <string name="download_ask_title">Download this file?</string>

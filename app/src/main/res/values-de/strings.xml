@@ -28,6 +28,7 @@
     <string name="section_needs_you">Wartet auf dich</string>
     <string name="section_yours">Deins</string>
     <string name="section_rest">Alles andere</string>
+    <string name="section_read">Gelesen</string>
     <string name="empty_inbox">Alles erledigt</string>
     <string name="empty_inbox_text">Neue Benachrichtigungen von GitHub erscheinen hier.</string>
     <string name="retry">Erneut versuchen</string>
@@ -330,7 +331,7 @@
     <string name="update_connecting">Verbinde…</string>
     <string name="update_waiting">Wartet auf Internet…</string>
     <string name="update_progress">%1$d %% · %2$s von %3$s</string>
-    <string name="update_slow">Das dauert gerade lange. Du kannst die APK auch auf GitHub laden.</string>
+    <string name="update_browser">Im Browser laden</string>
     <string name="update_goes_on">Das Update lädt weiter. Du findest es in den Einstellungen unter Updates</string>
     <string name="update_failed_space">Download fehlgeschlagen. Auf deinem Handy ist zu wenig Platz</string>
     <string name="update_failed_damaged">Der Download kam beschädigt an und wurde gelöscht. Versuch es noch einmal</string>
@@ -364,6 +365,7 @@
     <string name="palette_github_tritanopia">GitHub Tritanopie</string>
     <string name="problem_scopes">Deiner Anmeldung fehlt eine Berechtigung, die GitHub dafür verlangt. Melde dich neu an, um sie zu ergänzen. Bei einem eigenen Token setzt du den fehlenden Scope auf GitHub.</string>
     <string name="to_top">Nach oben</string>
+    <string name="to_bottom">Ans Ende</string>
     <string name="signin_enterprise_invalid">Das ist keine Server-Adresse. Für github.com den Schalter ausschalten.</string>
     <string name="share_no_link">In diesem Text steckt kein GitHub-Link</string>
     <string name="download_ask_title">Diese Datei herunterladen?</string>

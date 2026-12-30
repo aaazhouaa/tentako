@@ -28,6 +28,7 @@
     <string name="section_needs_you">Cần bạn</string>
     <string name="section_yours">Của bạn</string>
     <string name="section_rest">Mọi thứ khác</string>
+    <string name="section_read">Đã đọc</string>
     <string name="empty_inbox">Tất cả đã bắt kịp</string>
     <string name="empty_inbox_text">Thông báo mới từ GitHub hiển thị ở đây.</string>
     <string name="retry">Hãy thử lại</string>
@@ -324,7 +325,7 @@
     <string name="update_connecting">Đang kết nối…</string>
     <string name="update_waiting">Đang chờ mạng…</string>
     <string name="update_progress">%1$d%% · %2$s / %3$s</string>
-    <string name="update_slow">Quá trình này hơi lâu. Bạn cũng có thể tải APK từ GitHub.</string>
+    <string name="update_browser">Tải xuống bằng trình duyệt</string>
     <string name="update_goes_on">Bản cập nhật vẫn đang tải. Bạn có thể xem trong Cài đặt, mục Cập nhật</string>
     <string name="update_failed_space">Tải xuống không thành công. Điện thoại không đủ dung lượng</string>
     <string name="update_failed_damaged">Tệp tải về bị hỏng và đã bị xóa. Hãy thử lại</string>
@@ -358,6 +359,7 @@
     <string name="palette_github_tritanopia">GitHub tritanopia</string>
     <string name="problem_scopes">Đăng nhập của bạn thiếu quyền mà GitHub yêu cầu cho việc này. Đăng nhập lại để thêm nó. Với mã thông báo của riêng bạn, đánh dấu vào phạm vi còn thiếu trên GitHub.</string>
     <string name="to_top">Quay lại đầu trang</string>
+    <string name="to_bottom">Đến cuối trang</string>
     <string name="signin_enterprise_invalid">Đây không phải là địa chỉ máy chủ. Đối với github.com, hãy tắt nút gạt.</string>
     <string name="share_no_link">Không có liên kết GitHub trong văn bản này</string>
     <string name="download_ask_title">Tải tập tin này xuống?</string>

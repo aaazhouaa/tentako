@@ -28,6 +28,7 @@
     <string name="section_needs_you">需要你处理</string>
     <string name="section_yours">与你相关</string>
     <string name="section_rest">其他</string>
+    <string name="section_read">已读</string>
     <string name="empty_inbox">全部处理完了</string>
     <string name="empty_inbox_text">来自 GitHub 的新通知会显示在这里。</string>
     <string name="retry">重试</string>
@@ -324,8 +325,8 @@
     <string name="update_connecting">正在连接…</string>
     <string name="update_waiting">正在等待网络…</string>
     <string name="update_progress">%1$d%% · %2$s / %3$s</string>
-    <string name="update_slow">下载时间较长，你也可以在 GitHub 上下载 APK。</string>
-    <string name="update_goes_on">更新会继续下载，可在“设置 > 更新”中查看</string>
+    <string name="update_browser">在浏览器中下载</string>
+    <string name="update_goes_on">更新会继续下载，可在“设置”的“更新”中查看</string>
     <string name="update_failed_space">下载失败，手机存储空间不足</string>
     <string name="update_failed_damaged">下载的文件已损坏并已删除，请重试</string>
     <string name="update_failed_installer">无法打开系统安装程序，请重试</string>
@@ -358,6 +359,7 @@
     <string name="palette_github_tritanopia">GitHub 蓝色盲</string>
     <string name="problem_scopes">你的登录缺少 GitHub 要求的权限。请重新登录以补上；如果使用自己的令牌，请在 GitHub 上勾选缺少的权限范围。</string>
     <string name="to_top">返回顶部</string>
+    <string name="to_bottom">跳到末尾</string>
     <string name="signin_enterprise_invalid">这不是服务器地址。如需使用 github.com，请关闭上方开关。</string>
     <string name="share_no_link">此文本中没有 GitHub 链接</string>
     <string name="download_ask_title">下载此文件？</string>

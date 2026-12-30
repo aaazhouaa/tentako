@@ -1,5 +1,3 @@
-@file:OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
-
 package io.github.professorengineergit.tentako.ui
 
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -28,7 +26,6 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.isImeVisible
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
@@ -198,7 +195,7 @@ private fun AppContent(main: MainViewModel, session: Session.Kind, identity: Str
         if (first != null) {
             Surface(Modifier.fillMaxSize(), color = colors.background) {
                 first()
-                SnackSlot(snackbar, atTop = false)
+                SnackSlot(snackbar)
             }
         } else {
             val updating = updateShows()
@@ -228,14 +225,13 @@ private fun AppContent(main: MainViewModel, session: Session.Kind, identity: Str
     }
 }
 
-/** one place for messages, clear of system bars, cutout and keyboard */
+/** one place for messages, always at the bottom: above the bar of the screen or the keyboard */
 @Composable
-private fun SnackSlot(snackbar: SnackbarHostState, atTop: Boolean) {
-    Box(
-        // at the top it hangs below the app bar, the arrow back stays free
-        Modifier.fillMaxSize().safeDrawingPadding().padding(top = if (atTop) 64.dp else 0.dp),
-        contentAlignment = if (atTop) Alignment.TopCenter else Alignment.BottomCenter,
-    ) { SwipeSnackbarHost(snackbar) }
+internal fun SnackSlot(snackbar: SnackbarHostState) {
+    val density = LocalDensity.current
+    // the bars reach down behind the system bar
+    val bar = with(density) { ((bottomBars.values.maxOrNull() ?: 0) - WindowInsets.safeDrawing.getBottom(density)).coerceAtLeast(0).toDp() }
+    Box(Modifier.fillMaxSize().safeDrawingPadding().padding(bottom = bar), contentAlignment = Alignment.BottomCenter) { SwipeSnackbarHost(snackbar) }
 }
 
 /** created once, shared by all layouts */
@@ -272,7 +268,7 @@ private fun MainFrame(main: MainViewModel, snackbar: SnackbarHostState) {
         if (kind != Session.Kind.ACCOUNT) return@LaunchedEffect
         lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
             while (true) {
-                if (Background.allowed()) models.inbox.poll()
+                if (Background.inbox()) models.inbox.poll()
                 delay(models.inbox.pollMs / 4)
             }
         }
@@ -303,8 +299,6 @@ private fun MainFrame(main: MainViewModel, snackbar: SnackbarHostState) {
     val onTab = main.stack.size == 1 && top.isTab
     LaunchedEffect(guest) { if (guest && selected != TabId.EXPLORE) main.replaceRoot(tabs.first().route) }
 
-    // on top while typing or in a thread, the comment field is at the bottom
-    val snackOnTop = WindowInsets.isImeVisible || top is Route.Thread
     val winter = winter().effects
     val powder = remember { PowderState() }
     val drift = remember { SnowDrift() }
@@ -345,7 +339,7 @@ private fun MainFrame(main: MainViewModel, snackbar: SnackbarHostState) {
                     CompositionLocalProvider(LocalWindowShape provides WindowShape(room, shape.height)) {
                         Screens(main, models, room.takeIf { twoPane }, tabs.map { it.id })
                     }
-                    SnackSlot(snackbar, atTop = snackOnTop)
+                    SnackSlot(snackbar)
                 }
             }
         }
