@@ -37,8 +37,8 @@ class StoreIconTest {
     @Test fun icon() {
         compose.setContent {
             val side = with(LocalDensity.current) { 512.toDp() }
-            Box(Modifier.size(side).testTag("icon").background(colorResource(R.color.ic_background))) {
-                Image(painterResource(R.drawable.ic_launcher_foreground), null, Modifier.fillMaxSize())
+            Box(Modifier.size(side).testTag("icon").background(colorResource(R.color.ic_launcher_background))) {
+                Image(painterResource(R.mipmap.ic_launcher_foreground), null, Modifier.fillMaxSize())
             }
         }
         compose.onNodeWithTag("icon").captureRoboImage("build/outputs/roborazzi/store/icon.png")

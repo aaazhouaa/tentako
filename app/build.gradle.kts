@@ -21,7 +21,7 @@ android {
     }
 
     defaultConfig {
-        applicationId = "io.github.professorengineergit.tentako"
+        applicationId = "io.github.tentako"
         minSdk = 24
         targetSdk = 36
         versionCode = 40
