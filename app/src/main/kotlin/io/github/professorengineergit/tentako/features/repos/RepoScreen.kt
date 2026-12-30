@@ -21,8 +21,6 @@ import androidx.compose.material.icons.outlined.Search
 import io.github.professorengineergit.tentako.ui.PageButtons
 import io.github.professorengineergit.tentako.ui.problem
 import kotlinx.coroutines.CancellationException
-import androidx.compose.foundation.BorderStroke
-import androidx.compose.animation.animateColorAsState
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
@@ -42,16 +40,13 @@ import io.github.professorengineergit.tentako.features.more.MoreFeature
 import io.github.professorengineergit.tentako.features.more.OfflineChip
 import io.github.professorengineergit.tentako.ui.ForkStep
 import io.github.professorengineergit.tentako.ui.ForkScene
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.text.TextAutoSize
-import androidx.compose.material3.ButtonDefaults
-import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.unit.sp
 import io.github.professorengineergit.tentako.background.ReleaseWatch
 import io.github.professorengineergit.tentako.core.Hosts
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.AssistChip
@@ -64,8 +59,6 @@ import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.FlowRowOverflow
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.RowScope
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -81,6 +74,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.KeyboardArrowDown
 import androidx.compose.material.icons.outlined.KeyboardArrowUp
 import androidx.compose.material.icons.outlined.MoreVert
+import androidx.compose.material.icons.outlined.Notifications
 import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material.icons.outlined.Share
 import androidx.compose.material3.AlertDialog
@@ -92,7 +86,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
@@ -130,9 +123,7 @@ import io.github.professorengineergit.tentako.R
 import io.github.professorengineergit.tentako.ui.timeWithin
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.withContext
 import io.github.professorengineergit.tentako.core.Loaded
 import io.github.professorengineergit.tentako.data.AppGraph
@@ -165,10 +156,6 @@ fun RepoScreen(repo: String, main: MainViewModel) {
     val state by model.state.collectAsStateWithLifecycle()
     val loaded = state.loaded?.value
     val context = LocalContext.current
-    // only whether this repo is pinned: visited and stats change on every open and would recompose the whole page
-    val pinned by remember(repo) {
-        ReposHistory.state.map { repo in it.pinned }.distinctUntilChanged()
-    }.collectAsStateWithLifecycle(initialValue = repo in ReposHistory.state.value.pinned)
     val permission = androidx.activity.compose.rememberLauncherForActivityResult(androidx.activity.result.contract.ActivityResultContracts.RequestPermission()) { granted ->
         if (!granted) Snacks.show(Snack(R.string.permission_denied))
     }
@@ -228,17 +215,13 @@ fun RepoScreen(repo: String, main: MainViewModel) {
         actions = {
             // GitHub looks into code for signed in people only
             if (!guest) IconButton(onClick = { main.repos(RepoPaths.search(SearchScope.CODE, "repo:$repo ")) }) { Icon(Icons.Outlined.Search, stringResource(R.string.repos_search_code)) }
-            val narrow = narrowBar()
-            if (!narrow) IconButton(onClick = { shareText(context, "${Hosts.web}/$repo") }) { Icon(Icons.Outlined.Share, stringResource(R.string.share)) }
+            if (!narrowBar()) IconButton(onClick = { shareText(context, "${Hosts.web}/$repo") }) { Icon(Icons.Outlined.Share, stringResource(R.string.share)) }
             IconButton(onClick = { menu = true }) { Icon(Icons.Outlined.MoreVert, stringResource(R.string.more)) }
             DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
-                DropdownMenuItem(text = { Text(stringResource(if (pinned) R.string.repos_unpin else R.string.repos_pin)) }, onClick = {
+                val own = me != null && loaded?.owner.equals(me, ignoreCase = true)
+                if (!own && !forked) DropdownMenuItem(text = { Text(stringResource(R.string.repos_fork)) }, onClick = {
                     menu = false
-                    togglePin(repo)
-                })
-                if (narrow) DropdownMenuItem(text = { Text(stringResource(R.string.share)) }, onClick = {
-                    menu = false
-                    shareText(context, "${Hosts.web}/$repo")
+                    change { forkDialog = true }
                 })
                 DropdownMenuItem(text = { Text(stringResource(R.string.copy_link)) }, onClick = {
                     menu = false
@@ -292,13 +275,14 @@ fun RepoScreen(repo: String, main: MainViewModel) {
                     }
                     val watchAction: (@Composable () -> Unit)? = if (own) null else {
                         {
-                            NameAction(if (watchKnown) stringResource(watchLabel) else "…") {
-                                if (watchKnown) change { watchSheet = true } else watch.load(true)
+                            IconButton(onClick = { if (watchKnown) change { watchSheet = true } else watch.load(true) }) {
+                                Icon(
+                                    Icons.Outlined.Notifications,
+                                    stringResource(if (watchKnown) watchLabel else R.string.repos_button_watch),
+                                    tint = if (watching != null && watching != WatchState.IGNORING) MaterialTheme.colorScheme.primary else LocalContentColor.current,
+                                )
                             }
                         }
-                    }
-                    val forkAction: (@Composable () -> Unit)? = if (own || forked) null else {
-                        { NameAction(stringResource(R.string.repos_button_fork), RepoIcons.Fork) { change { forkDialog = true } } }
                     }
                     val starKnown = guest || starred != null
                     val starAction: @Composable () -> Unit = {
@@ -313,7 +297,7 @@ fun RepoScreen(repo: String, main: MainViewModel) {
                             )
                         }
                     }
-                    RepoHeader(r, shownStars(r.stars, atLoad, starred), main, pulls, watchAction, forkAction, starAction)
+                    RepoHeader(r, shownStars(r.stars, atLoad, starred), main, pulls, watchAction, starAction)
                     Entries(r, main, pulls)
                 }
                 if (wide) {
@@ -371,7 +355,7 @@ val StarColor = androidx.compose.ui.graphics.Color(0xFFE3B341)
 @Composable
 private fun RepoHeader(
     r: Repo, stars: Int, main: MainViewModel, pulls: Int,
-    watch: (@Composable () -> Unit)?, fork: (@Composable () -> Unit)?, starAction: @Composable () -> Unit,
+    watch: (@Composable () -> Unit)?, starAction: @Composable () -> Unit,
 ) {
     val colors = MaterialTheme.colorScheme
     Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -384,11 +368,9 @@ private fun RepoHeader(
                         style = MaterialTheme.typography.headlineSmall.copy(lineHeight = 28.sp), fontWeight = FontWeight.SemiBold,
                         maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false),
                     )
-                    if (watch != null) Row(
-                        Modifier.padding(start = 10.dp), horizontalArrangement = Arrangement.spacedBy(6.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        watch()
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        watch?.invoke()
+                        starAction()
                     }
                 }
                 Text(
@@ -428,15 +410,6 @@ private fun RepoHeader(
             Count(compactCount(stars), pluralStringResource(R.plurals.repos_n_stars, stars, compactCount(stars)), list(RepoSection.STARGAZERS).takeIf { r.canPush })
             Count(compactCount(r.forks), pluralStringResource(R.plurals.repos_n_forks, r.forks, compactCount(r.forks)), list(RepoSection.FORKS).takeIf { r.forks > 0 })
             Count(compactCount(r.watchers), pluralStringResource(R.plurals.repos_n_watchers, r.watchers, compactCount(r.watchers)), list(RepoSection.WATCHERS).takeIf { r.canPush })
-        }
-        FlowRow(
-            horizontalArrangement = Arrangement.spacedBy(8.dp), itemVerticalAlignment = Alignment.CenterVertically,
-        ) {
-            HeaderButton(TentakoIcons.Release, R.string.repos_releases, R.string.repos_releases, Modifier, stacked = false) {
-                main.repos(RepoPaths.section(r.fullName, RepoSection.RELEASES))
-            }
-            starAction()
-            fork?.invoke()
         }
         LanguageBar(r.fullName, pulls)
         Contributors(r.fullName, pulls, list(RepoSection.CONTRIBUTORS))
@@ -513,63 +486,6 @@ private fun Count(number: String, text: String, onClick: (() -> Unit)?) {
     )
 }
 
-private val ButtonSign = 18.dp
-private val ButtonGap = 4.dp
-private val ButtonEdge = 4.dp
-
-/** a short action right of the repository name */
-@Composable
-private fun NameAction(text: String, icon: ImageVector? = null, onClick: () -> Unit) {
-    val shape = RoundedCornerShape(50)
-    Row(
-        modifier = Modifier.clip(shape).border(1.dp, MaterialTheme.colorScheme.outlineVariant, shape)
-            .clickable(onClick = onClick).padding(horizontal = 8.dp, vertical = 4.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        if (icon != null) {
-            Icon(icon, null, Modifier.size(16.dp), tint = MaterialTheme.colorScheme.primary)
-            Spacer(Modifier.width(4.dp))
-        }
-        Text(text, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary, maxLines = 1)
-    }
-}
-
-/** [label] is short, null while unknown. [full] is what it means, for TalkBack */
-@Composable
-private fun HeaderButton(
-    icon: ImageVector?, label: Int?, full: Int, modifier: Modifier, stacked: Boolean, on: Boolean = false, enabled: Boolean = true,
-    sign: @Composable () -> Unit = { Icon(icon!!, null, Modifier.size(ButtonSign)) }, onClick: () -> Unit,
-) {
-    val description = stringResource(full)
-    val text: @Composable (Modifier) -> Unit = {
-        val style = MaterialTheme.typography.labelLarge
-        Text(
-            if (label == null) "…" else stringResource(label), it.clearAndSetSemantics { contentDescription = description }, maxLines = 1, softWrap = false,
-            autoSize = TextAutoSize.StepBased(minFontSize = 9.sp, maxFontSize = style.fontSize, stepSize = 0.5.sp), style = style,
-        )
-    }
-    val padding = PaddingValues(horizontal = ButtonEdge, vertical = 8.dp)
-    val content: @Composable RowScope.() -> Unit = {
-        if (stacked) Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            sign()
-            text(Modifier)
-        } else {
-            sign()
-            text(Modifier.padding(start = ButtonGap))
-        }
-    }
-    val shape = RoundedCornerShape(50)
-    // one button that changes, two would throw away the icon in the middle of its animation
-    val colors = MaterialTheme.colorScheme
-    val fill by animateColorAsState(if (on) colors.secondaryContainer else colors.secondaryContainer.copy(alpha = 0f), label = "fill")
-    val ink by animateColorAsState(if (on) colors.onSecondaryContainer else colors.primary, label = "ink")
-    val edge by animateColorAsState(if (on) colors.outlineVariant.copy(alpha = 0f) else colors.outlineVariant, label = "edge")
-    OutlinedButton(
-        onClick, modifier, enabled, shape, colors = ButtonDefaults.outlinedButtonColors(containerColor = fill, contentColor = ink),
-        border = BorderStroke(1.dp, edge), contentPadding = padding, content = content,
-    )
-}
-
 @Composable
 private fun languagesModel(repo: String): LoadModel<List<Pair<String, Long>>> = viewModel(key = "repos:languages:$repo") { LoadModel { ReposSource.languages(repo, it) } }
 
@@ -585,7 +501,7 @@ private fun LanguageBar(repo: String, pulls: Int) {
     if (total <= 0) return
     val shown = languages.filter { it.second / total >= 0.005 }
     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        Row(Modifier.fillMaxWidth().height(8.dp).clip(CircleShape)) {
+        Row(Modifier.fillMaxWidth().height(3.dp).clip(CircleShape)) {
             shown.forEach { (name, bytes) -> Spacer(Modifier.weight((bytes / total).toFloat()).fillMaxSize().background(Languages.color(name))) }
         }
         FlowRow(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -644,12 +560,13 @@ private fun Entries(r: Repo, main: MainViewModel, pulls: Int) {
     val web = "${Hosts.web}/$repo"
     val marks = CodeBookmarks.state.collectAsStateWithLifecycle().value.count { it.isIn(repo) }
     val items = buildList {
+        add(Section(TentakoIcons.Release, stringResource(R.string.repos_releases)) { main.repos(RepoPaths.section(repo, RepoSection.RELEASES)) })
         add(Section(RepoIcons.Code, stringResource(R.string.repos_code), r.defaultBranch) { main.repos(RepoPaths.code(repo, CodeKind.TREE, r.defaultBranch)) })
+        if (r.hasIssues) add(Section(TentakoIcons.IssueOpen, stringResource(R.string.repos_issues), issues?.let { menuCount(it) }) { main.navigate(Route.Screen("issues", listOf(repo, "issues"))) })
         if (marks > 0) add(Section(RepoIcons.Bookmark, stringResource(R.string.repos_bookmarks), "$marks") { main.repos(listOf("bookmarks", repo)) })
         add(Section(TentakoIcons.Commit, stringResource(R.string.repos_commits)) { main.repos(RepoPaths.code(repo, CodeKind.COMMITS, r.defaultBranch)) })
         add(Section(RepoIcons.Branch, stringResource(R.string.repos_branches)) { main.repos(RepoPaths.section(repo, RepoSection.BRANCHES)) })
         add(Section(RepoIcons.Tag, stringResource(R.string.repos_tags)) { main.repos(RepoPaths.section(repo, RepoSection.TAGS)) })
-        if (r.hasIssues) add(Section(TentakoIcons.IssueOpen, stringResource(R.string.repos_issues), issues?.let { menuCount(it) }) { main.navigate(Route.Screen("issues", listOf(repo, "issues"))) })
         if (r.hasPulls) add(Section(TentakoIcons.PullRequest, stringResource(R.string.repos_pulls), pulls?.let { menuCount(it) }) { main.repos(RepoPaths.section(repo, RepoSection.PULLS)) })
         add(Section(TentakoIcons.Checks, stringResource(R.string.repos_actions)) { main.navigate(Route.Screen("actions", listOf(repo))) })
         if (r.hasDiscussions) add(Section(TentakoIcons.Discussion, stringResource(R.string.repos_discussions)) { main.openLink("$web/discussions") })
