@@ -9,6 +9,7 @@ import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.ExperimentalSharedTransitionApi
 import androidx.compose.animation.SharedTransitionScope
+import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.FiniteAnimationSpec
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.spring
@@ -21,7 +22,9 @@ import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.State
 import androidx.compose.runtime.compositionLocalOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
@@ -30,10 +33,11 @@ import io.github.professorengineergit.tentako.data.MotionLevel
 
 /** FULL = springs, REDUCED = short fades, OFF = nothing. No bounce on content people read */
 object Motion {
-    /** lively but settles fast */
-    private val screenSpring = spring<IntOffset>(dampingRatio = 1f, stiffness = 500f)
-    private val fadeSpring = spring<Float>(stiffness = Spring.StiffnessMediumLow)
-    private val scaleSpring = spring<Float>(dampingRatio = 0.82f, stiffness = 420f)
+    // fixed times: slide and fade end together, and the old page is gone as soon as it has faded out
+    private val slideIn = tween<IntOffset>(240, easing = FastOutSlowInEasing)
+    private val slideOut = tween<IntOffset>(140, easing = FastOutSlowInEasing)
+    private val fadeInLong = tween<Float>(240)
+    private val fadeOutQuick = tween<Float>(140)
     private val quickFade = tween<Float>(140)
     val sizeSpring = spring(dampingRatio = 0.9f, stiffness = 500f, visibilityThreshold = IntSize.VisibilityThreshold)
 
@@ -43,8 +47,8 @@ object Motion {
         MotionLevel.REDUCED -> fadeIn(quickFade) togetherWith fadeOut(quickFade)
         MotionLevel.FULL -> {
             val shift = { width: Int -> (width / 10) * if (forward) 1 else -1 }
-            (slideInHorizontally(screenSpring) { shift(it) } + fadeIn(fadeSpring)) togetherWith
-                (slideOutHorizontally(screenSpring) { -shift(it) } + fadeOut(tween(90)))
+            (slideInHorizontally(slideIn) { shift(it) } + fadeIn(fadeInLong)) togetherWith
+                (slideOutHorizontally(slideOut) { -shift(it) } + fadeOut(fadeOutQuick))
         }
     }.still()
 
@@ -55,8 +59,8 @@ object Motion {
         MotionLevel.FULL -> if (shared) {
             fadeIn(tween(220, delayMillis = 60)) togetherWith fadeOut(tween(120))
         } else {
-            (slideInHorizontally(screenSpring) { it / 12 } + fadeIn(tween(180))) togetherWith
-                (slideOutHorizontally(screenSpring) { -it / 24 } + fadeOut(tween(100)))
+            (slideInHorizontally(slideIn) { it / 12 } + fadeIn(fadeInLong)) togetherWith
+                (slideOutHorizontally(slideOut) { -it / 24 } + fadeOut(fadeOutQuick))
         }
     }.still()
 
@@ -66,15 +70,15 @@ object Motion {
         MotionLevel.FULL -> if (shared) {
             fadeIn(tween(200)) togetherWith fadeOut(tween(160))
         } else {
-            (slideInHorizontally(screenSpring) { -it / 24 } + fadeIn(tween(160))) togetherWith
-                (slideOutHorizontally(screenSpring) { it / 12 } + fadeOut(tween(120)))
+            (slideInHorizontally(slideIn) { -it / 24 } + fadeIn(fadeInLong)) togetherWith
+                (slideOutHorizontally(slideOut) { it / 12 } + fadeOut(fadeOutQuick))
         }
     }.still()
 
     fun swap(level: MotionLevel): ContentTransform = when (level) {
         MotionLevel.OFF -> none()
         MotionLevel.REDUCED -> fadeIn(quickFade) togetherWith fadeOut(quickFade)
-        MotionLevel.FULL -> (fadeIn(tween(200, delayMillis = 40)) + scaleIn(scaleSpring, initialScale = 0.98f)) togetherWith fadeOut(tween(100))
+        MotionLevel.FULL -> (fadeIn(fadeInLong) + scaleIn(tween(240), initialScale = 0.98f)) togetherWith fadeOut(fadeOutQuick)
     }.still()
 
     private fun none() = EnterTransition.None togetherWith ExitTransition.None
@@ -118,6 +122,9 @@ private object ContainerBounds : BoundsTransform {
 class SharedScopes(val transition: SharedTransitionScope, val visibility: AnimatedVisibilityScope)
 
 val LocalSharedScopes = compositionLocalOf<SharedScopes?> { null }
+
+/** true once the screen's enter animation has finished; heavy content waits for it so the slide stays smooth */
+val LocalScreenSettled = compositionLocalOf<State<Boolean>> { mutableStateOf(true) }
 
 /** row -> screen container transform. No-op without shared scopes (two panes, reduced motion) */
 @OptIn(ExperimentalSharedTransitionApi::class)

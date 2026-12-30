@@ -132,7 +132,9 @@ import io.github.professorengineergit.tentako.R
 import io.github.professorengineergit.tentako.ui.timeWithin
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.withContext
 import io.github.professorengineergit.tentako.core.Loaded
 import io.github.professorengineergit.tentako.data.AppGraph
@@ -141,6 +143,7 @@ import io.github.professorengineergit.tentako.data.Freshness
 import io.github.professorengineergit.tentako.data.Session
 import io.github.professorengineergit.tentako.ui.GroupCard
 import io.github.professorengineergit.tentako.ui.ProvideAnchors
+import io.github.professorengineergit.tentako.ui.LocalScreenSettled
 import io.github.professorengineergit.tentako.ui.LocalSettings
 import io.github.professorengineergit.tentako.ui.MainViewModel
 import io.github.professorengineergit.tentako.ui.MarkdownFile
@@ -161,7 +164,10 @@ fun RepoScreen(repo: String, main: MainViewModel) {
     val state by model.state.collectAsStateWithLifecycle()
     val loaded = state.loaded?.value
     val context = LocalContext.current
-    val history by ReposHistory.state.collectAsStateWithLifecycle()
+    // only whether this repo is pinned: visited and stats change on every open and would recompose the whole page
+    val pinned by remember(repo) {
+        ReposHistory.state.map { repo in it.pinned }.distinctUntilChanged()
+    }.collectAsStateWithLifecycle(initialValue = repo in ReposHistory.state.value.pinned)
     val permission = androidx.activity.compose.rememberLauncherForActivityResult(androidx.activity.result.contract.ActivityResultContracts.RequestPermission()) { granted ->
         if (!granted) Snacks.show(Snack(R.string.permission_denied))
     }
@@ -204,7 +210,8 @@ fun RepoScreen(repo: String, main: MainViewModel) {
     val titled by remember(headerEnd) { derivedStateOf { scroll.value > headerEnd } }
     val title = loaded == null || titled
 
-    LaunchedEffect(loaded?.fullName) { loaded?.let(ReposHistory::visited) }
+    // off the main thread: encoding the history and writing it would land in the middle of the opening animation
+    LaunchedEffect(loaded?.fullName) { loaded?.let { withContext(Dispatchers.Default) { ReposHistory.visited(it) } } }
     io.github.professorengineergit.tentako.ui.PrefetchWhenIdle(loaded?.fullName) { owner ->
         val r = loaded ?: return@PrefetchWhenIdle
         if (r.hasIssues) io.github.professorengineergit.tentako.ui.Prefetch.issues(owner, repo)
@@ -235,7 +242,7 @@ fun RepoScreen(repo: String, main: MainViewModel) {
             if (!narrow) IconButton(onClick = { shareText(context, "${Hosts.web}/$repo") }) { Icon(Icons.Outlined.Share, stringResource(R.string.share)) }
             IconButton(onClick = { menu = true }) { Icon(Icons.Outlined.MoreVert, stringResource(R.string.more)) }
             DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
-                DropdownMenuItem(text = { Text(stringResource(if (repo in history.pinned) R.string.repos_unpin else R.string.repos_pin)) }, onClick = {
+                DropdownMenuItem(text = { Text(stringResource(if (pinned) R.string.repos_unpin else R.string.repos_pin)) }, onClick = {
                     menu = false
                     togglePin(repo)
                 })
@@ -842,7 +849,9 @@ private fun RepoMarkdown(r: Repo, path: String, source: String) {
     val text by produceState(rewrittenReadmes[key], key) {
         value = rewrittenReadmes[key] ?: withContext(Dispatchers.Default) { ReadmeLinks.rewrite(key.text, key.repo, key.branch, path.substringBeforeLast('/', ""), dark) }.also { rewrittenReadmes.put(key, it) }
     }
-    text?.let { MarkdownFile(it, Modifier.padding(16.dp), repository = null, title = r.description?.takeIf(String::isNotBlank)) }
+    // the markdown is the heaviest part of the page: build it once the slide has arrived
+    val settled by LocalScreenSettled.current
+    if (settled) text?.let { MarkdownFile(it, Modifier.padding(16.dp), repository = null, title = r.description?.takeIf(String::isNotBlank)) }
 }
 
 @OptIn(ExperimentalMaterial3Api::class)

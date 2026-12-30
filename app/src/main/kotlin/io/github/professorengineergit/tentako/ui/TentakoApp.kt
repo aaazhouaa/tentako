@@ -12,6 +12,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.compose.foundation.layout.Column
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.EnterExitState
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -62,6 +63,7 @@ import kotlinx.coroutines.delay
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
@@ -440,7 +442,9 @@ private fun Screens(main: MainViewModel, models: TabModels, room: Int?, tabOrder
         ) { stack ->
             val route = stack.last()
             val scopes = if (level == MotionLevel.FULL) SharedScopes(this@SharedTransitionLayout, this) else null
-            CompositionLocalProvider(LocalSharedScopes provides scopes) {
+            // read where needed, so the slide itself does not wait for heavy content
+            val settled = remember { derivedStateOf { transition.currentState == EnterExitState.Visible } }
+            CompositionLocalProvider(LocalSharedScopes provides scopes, LocalScreenSettled provides settled) {
                 val thread = route as? Route.Thread
                 Box(Modifier.fillMaxSize().containerTransform(thread?.let { Motion.threadKey(it.repository, it.number) })) {
                     Saved(stack.size, route) { RouteContent(route, main, models) }
