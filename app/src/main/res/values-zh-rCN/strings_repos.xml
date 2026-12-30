@@ -358,10 +358,10 @@
     <string name="repos_insights_views">浏览量</string>
     <string name="repos_insights_clones">克隆</string>
     <string name="repos_insights_unique">%1$s 个独立</string>
-    <string name="repos_your_stars">你的星标</string>
+    <string name="repos_your_stars">星标</string>
     <string name="repos_stars_all">全部</string>
     <string name="repos_stars_see_all">查看所有星标和列表</string>
-    <string name="repos_rising">新晋热门</string>
+    <string name="repos_rising">热门</string>
     <string name="repos_rising_why">星标最多的新仓库</string>
     <string name="repos_rising_today">今天</string>
     <string name="repos_rising_week">本周</string>
