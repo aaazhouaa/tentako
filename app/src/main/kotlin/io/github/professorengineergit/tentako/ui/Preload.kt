@@ -94,8 +94,9 @@ class PreloadQueue<T>(
     private val rest: suspend (T) -> Unit,
     private val clock: () -> Long = SystemClock::elapsedRealtime,
 ) {
-    private val front = Semaphore(4)
-    private val back = Semaphore(3)
+    // leaves room in api.github.com's slots for the page the person actually opened
+    private val front = Semaphore(2)
+    private val back = Semaphore(2)
     /** key -> version that is saved */
     private val ready = ConcurrentHashMap<String, Long>()
     private val whole = ConcurrentHashMap<String, Long>()

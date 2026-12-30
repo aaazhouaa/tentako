@@ -138,7 +138,7 @@ class Problem(@StringRes val text: Int, val arg: String? = null) {
 }
 
 fun Throwable.problem(context: Context): Problem = when (this) {
-    is OfflineException -> Problem(R.string.problem_offline)
+    is OfflineException -> if (AppGraph.connectivity.state.value.online) Problem(R.string.problem_network) else Problem(R.string.problem_offline)
     is RateLimitException -> Problem(R.string.problem_rate_limit, clock(context, resetAt))
     is io.github.professorengineergit.tentako.core.DeviceFlow.Failure -> when (reason) {
         "device_flow_disabled" -> Problem(R.string.signin_failed_disabled)

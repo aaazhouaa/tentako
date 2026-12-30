@@ -8,6 +8,7 @@ import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.withContext
 import mockwebserver3.MockResponse
 import mockwebserver3.MockWebServer
+import mockwebserver3.SocketEffect
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -111,6 +112,13 @@ class ResilienceTest {
         now += 601_000
         server.enqueue(ok(notification))
         assertNull(api.notifications(includeRead = true, refresh = true).stale)
+    }
+
+    @Test fun aDroppedConnectionIsAskedAgain() = runTest {
+        server.enqueue(MockResponse.Builder().onResponseStart(SocketEffect.CloseSocket()).build())
+        server.enqueue(ok(notification))
+        assertEquals("Hi", api.notifications(includeRead = true).value.single().title)
+        assertEquals(2, server.requestCount)
     }
 
     @Test fun aSecondaryLimitWithoutHintsPausesForAMinuteAndSaysSo() = runTest {

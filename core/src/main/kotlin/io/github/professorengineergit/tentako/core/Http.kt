@@ -2,6 +2,7 @@ package io.github.professorengineergit.tentako.core
 
 import java.io.File
 import java.io.IOException
+import java.net.SocketTimeoutException
 import java.security.MessageDigest
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.TimeUnit
@@ -201,8 +202,17 @@ internal class CacheFallback(private val limits: RateLimits) : Interceptor {
     private fun attempt(chain: Interceptor.Chain, request: Request): Response {
         if (request.method != "GET" || request.cacheControl.onlyIfCached) return chain.proceed(request)
         var tries = 0
+        var dropped = false
         while (true) {
-            val response = chain.proceed(request)
+            val response = try {
+                chain.proceed(request)
+            } catch (e: IOException) {
+                // a dropped connection is worth one more try; a timeout would only wait twice as long
+                if (dropped || e is SocketTimeoutException) throw e
+                dropped = true
+                TimeUnit.MILLISECONDS.sleep(RETRY_DELAY_MS)
+                continue
+            }
             if (!serverBusy(response.code) || tries >= RETRY_TRIES) return response
             response.close()
             TimeUnit.MILLISECONDS.sleep(RETRY_DELAY_MS shl tries)
@@ -248,8 +258,8 @@ object Http {
             .addInterceptor(CacheFallback(limits))
             .addNetworkInterceptor(KeepSearches(limits))
             .addNetworkInterceptor(limits)
-            .connectTimeout(15, TimeUnit.SECONDS)
-            .readTimeout(30, TimeUnit.SECONDS)
+            .connectTimeout(10, TimeUnit.SECONDS)
+            .readTimeout(20, TimeUnit.SECONDS)
             .build()
 }
 
