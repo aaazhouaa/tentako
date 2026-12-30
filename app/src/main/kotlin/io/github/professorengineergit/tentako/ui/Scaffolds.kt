@@ -133,8 +133,6 @@ fun ScreenScaffold(
     onUp: (() -> Unit)? = null,
     /** the bar stays while the page scrolls, unless the window is low */
     pinned: Boolean = false,
-    /** root bar's expanded height; null = Material's default */
-    topBarHeight: Dp? = null,
     content: @Composable (PaddingValues) -> Unit,
 ) {
     // tab root: larger title that stays; deeper screens and low windows: compact bar that slides away. Both are the same height, so the content below does not move when coming back
@@ -149,7 +147,6 @@ fun ScreenScaffold(
             else if (root) RootTopBar(
                 title = title, subtitle = subtitle, scroll = scroll,
                 navigationIcon = { DrawerButton(main) },
-                expandedHeight = topBarHeight ?: TopAppBarDefaults.TopAppBarExpandedHeight,
                 actions = {
                     actions()
                     if (main.stack.first().isTab) LayoutButton(main)
@@ -211,7 +208,7 @@ private fun BarTitle(text: String, weight: FontWeight? = null, modifier: Modifie
 fun rootScroll(): TopAppBarScrollBehavior =
     if (LocalWindowShape.current.low) TopAppBarDefaults.enterAlwaysScrollBehavior() else TopAppBarDefaults.pinnedScrollBehavior()
 
-/** larger title, the same height as the compact bar so content below doesn't move when coming back. Scroll with [rootScroll] */
+/** larger title, 3dp shorter than Material's bar so content below sits closer; a subtitle keeps its extra room. Scroll with [rootScroll] */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun RootTopBar(
@@ -220,10 +217,9 @@ fun RootTopBar(
     subtitle: String? = null,
     navigationIcon: @Composable () -> Unit = {},
     actions: @Composable RowScope.() -> Unit = {},
-    expandedHeight: Dp = TopAppBarDefaults.TopAppBarExpandedHeight,
 ) {
     val low = LocalWindowShape.current.low
-    val height = expandedHeight
+    val height = if (subtitle == null) 45.dp else TopAppBarDefaults.TopAppBarExpandedHeight - 3.dp
     TopAppBar(
         title = {
             Column(Modifier.height(height), verticalArrangement = Arrangement.Center) {

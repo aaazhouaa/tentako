@@ -452,7 +452,7 @@ fun StarsScreen(main: MainViewModel) {
     val haptics = LocalHapticFeedback.current
 
     ScreenScaffold(
-        stringResource(R.string.repos_your_stars), main, topBarHeight = 48.dp,
+        stringResource(R.string.repos_your_stars), main,
         actions = {
             IconButton(onClick = { main.repos(RepoPaths.search(SearchScope.REPOSITORIES, "")) }) {
                 Icon(Icons.Outlined.Search, stringResource(R.string.repos_search_hint))
