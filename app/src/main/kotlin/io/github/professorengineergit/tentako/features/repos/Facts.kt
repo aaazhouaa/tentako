@@ -7,7 +7,9 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -34,6 +36,7 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import io.github.professorengineergit.tentako.R
 import io.github.professorengineergit.tentako.ui.MainViewModel
 import java.text.DecimalFormat
@@ -57,13 +60,23 @@ fun compactCount(n: Int, locale: Locale = Locale.getDefault()): String {
 
 private val sentenceStarts = setOf("Vor", "Gestern", "Vorgestern", "Heute", "Morgen", "In", "Yesterday", "Today", "Tomorrow")
 
-/** the repository matters more than its owner, so the owner is the part that gives way */
+/** the repository on top, its owner underneath; [trailing] sits next to the repository */
 @Composable
-fun RepoName(fullName: String, modifier: Modifier = Modifier, style: TextStyle = MaterialTheme.typography.bodyLarge) {
+fun RepoName(fullName: String, modifier: Modifier = Modifier, style: TextStyle = MaterialTheme.typography.bodyLarge, trailing: @Composable RowScope.() -> Unit = {}) {
     val owner = fullName.substringBefore('/', "")
-    Row(modifier) {
-        if (owner.isNotEmpty()) Text(owner, style = style, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
-        Text((if (owner.isEmpty()) "" else "/") + fullName.substringAfter('/'), style = style, fontWeight = FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+    val base = style.fontSize.value
+    Column(modifier) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(
+                fullName.substringAfter('/'), style = style.copy(fontSize = (base + 1).sp, lineHeight = (base + 4).sp), fontWeight = FontWeight.Medium,
+                maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false),
+            )
+            trailing()
+        }
+        if (owner.isNotEmpty()) Text(
+            owner, style = style.copy(fontSize = (base - 4).sp, lineHeight = base.sp), color = MaterialTheme.colorScheme.onSurfaceVariant,
+            maxLines = 1, overflow = TextOverflow.Ellipsis,
+        )
     }
 }
 

@@ -49,6 +49,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -338,18 +339,21 @@ private fun MenuEntry(icon: ImageVector, @StringRes text: Int, tint: Color? = nu
 @Composable
 private fun RepoRowContent(repo: RepoSummary, pinned: Boolean, owner: String?, inLists: List<String>, modifier: Modifier) {
     val name = ownName(repo.fullName, owner)
-    Row(modifier.fillMaxWidth().rowPadding(), verticalAlignment = Alignment.Top) {
-        if (name == repo.fullName) {
-            Avatar(repo.fullName, repo.ownerAvatar, 28.dp, square = false)
-            Spacer(Modifier.width(14.dp))
-        }
-        Column(Modifier.weight(1f)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                RepoName(name, Modifier.weight(1f, fill = false))
+    val withAvatar = name == repo.fullName
+    val top = if (LocalSettings.current.density == RowDensity.COMPACT) 8.dp else 12.dp
+    Column(modifier.fillMaxWidth().rowPadding()) {
+        Row(Modifier.offset(y = -(top / 2)), verticalAlignment = Alignment.CenterVertically) {
+            if (withAvatar) {
+                Avatar(repo.fullName, repo.ownerAvatar, 32.dp, square = false)
+                Spacer(Modifier.width(14.dp))
+            }
+            RepoName(name, Modifier.weight(1f)) {
                 RepoMarks(repo.isPrivate, repo.archived, repo.isFork)
                 if (pinned) Mark(RepoIcons.PinFilled, stringResource(R.string.repos_pinned), MaterialTheme.colorScheme.primary)
                 if (inLists.isNotEmpty()) Mark(RepoIcons.Bookmark, stringResource(R.string.repos_in_lists, inLists.joinToString()), MaterialTheme.colorScheme.primary)
             }
+        }
+        Column(Modifier.padding(start = if (withAvatar) 46.dp else 0.dp)) {
             repo.description?.let {
                 Text(Emoji.replace(it), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 2, overflow = TextOverflow.Ellipsis)
             }
