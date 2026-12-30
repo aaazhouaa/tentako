@@ -46,7 +46,7 @@ object Motion {
             (slideInHorizontally(screenSpring) { shift(it) } + fadeIn(fadeSpring)) togetherWith
                 (slideOutHorizontally(screenSpring) { -shift(it) } + fadeOut(tween(90)))
         }
-    }
+    }.still()
 
     /** with a shared element the container transform does the work, screens just fade */
     fun push(level: MotionLevel, shared: Boolean): ContentTransform = when (level) {
@@ -58,7 +58,7 @@ object Motion {
             (slideInHorizontally(screenSpring) { it / 12 } + fadeIn(tween(180))) togetherWith
                 (slideOutHorizontally(screenSpring) { -it / 24 } + fadeOut(tween(100)))
         }
-    }
+    }.still()
 
     fun pop(level: MotionLevel, shared: Boolean): ContentTransform = when (level) {
         MotionLevel.OFF -> none()
@@ -69,15 +69,22 @@ object Motion {
             (slideInHorizontally(screenSpring) { -it / 24 } + fadeIn(tween(160))) togetherWith
                 (slideOutHorizontally(screenSpring) { it / 12 } + fadeOut(tween(120)))
         }
-    }
+    }.still()
 
     fun swap(level: MotionLevel): ContentTransform = when (level) {
         MotionLevel.OFF -> none()
         MotionLevel.REDUCED -> fadeIn(quickFade) togetherWith fadeOut(quickFade)
         MotionLevel.FULL -> (fadeIn(tween(200, delayMillis = 40)) + scaleIn(scaleSpring, initialScale = 0.98f)) togetherWith fadeOut(tween(100))
-    }
+    }.still()
 
     private fun none() = EnterTransition.None togetherWith ExitTransition.None
+
+    /**
+     * screens fill the window; the default size animation of AnimatedContent would still run when a bar
+     * comes or goes and would move the whole page up or down, whatever the motion setting says
+     */
+    private fun ContentTransform.still(): ContentTransform =
+        ContentTransform(targetContentEnter, initialContentExit, targetContentZIndex, sizeTransform = null)
 
     fun itemPlacement(level: MotionLevel): FiniteAnimationSpec<IntOffset>? = when (level) {
         MotionLevel.FULL -> spring(dampingRatio = 0.8f, stiffness = 500f, visibilityThreshold = IntOffset(1, 1))
