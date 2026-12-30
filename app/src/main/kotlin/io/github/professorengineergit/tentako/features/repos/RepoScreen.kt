@@ -311,6 +311,9 @@ fun RepoScreen(repo: String, main: MainViewModel) {
                         Modifier.fillMaxWidth().padding(start = 20.dp, end = 20.dp, top = 6.dp),
                         verticalArrangement = Arrangement.spacedBy(10.dp),
                     ) {
+                        if (r.topics.isNotEmpty()) TopicChips(r.fullName, r.topics) { topic ->
+                            main.repos(RepoPaths.search(SearchScope.REPOSITORIES, "topic:$topic"))
+                        }
                         LanguageBar(r.fullName, pulls)
                         Contributors(r.fullName, pulls) { main.repos(RepoPaths.section(r.fullName, RepoSection.CONTRIBUTORS)) }
                     }
@@ -426,9 +429,6 @@ private fun RepoHeader(
                     maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(start = 6.dp),
                 )
             }
-        }
-        if (r.topics.isNotEmpty()) TopicChips(r.fullName, r.topics) { topic ->
-            main.repos(RepoPaths.search(SearchScope.REPOSITORIES, "topic:$topic"))
         }
         FactRow {
             r.license?.let { license ->
