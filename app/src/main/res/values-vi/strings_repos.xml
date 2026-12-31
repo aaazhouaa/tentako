@@ -197,6 +197,9 @@
     <string name="repos_set_highlight_summary">Màu sắc từ khóa, chuỗi và nhận xét</string>
     <string name="repos_set_history">Ghi nhớ các tìm kiếm và kho lưu trữ đã truy cập</string>
     <string name="repos_set_history_summary">Chỉ trên thiết bị này</string>
+    <string name="repos_set_page">Trang kho lưu trữ</string>
+    <string name="repos_set_pinned_discussions">Hiện thảo luận đã ghim</string>
+    <string name="repos_set_pinned_discussions_summary">Hiện tối đa 2 thảo luận đã ghim phía trên các chủ đề</string>
     <string name="repos_set_search">Tìm kiếm</string>
     <string name="repos_set_tab">Chiều rộng tab</string>
     <string name="repos_set_theme">Mã màu</string>

@@ -86,6 +86,8 @@ fun ReposSettingsScreen(main: MainViewModel) {
                     }
                 }
                 Toggle(R.string.repos_set_double_tap, R.string.repos_set_double_tap_summary, s.doubleTapUp) { v -> set { it.copy(doubleTapUp = v) } }
+                SectionHeader(stringResource(R.string.repos_set_page))
+                Toggle(R.string.repos_set_pinned_discussions, R.string.repos_set_pinned_discussions_summary, s.showPinnedDiscussions) { v -> set { it.copy(showPinnedDiscussions = v) } }
                 SectionHeader(stringResource(R.string.repos_set_search))
                 Column(Modifier.padding(horizontal = 20.dp, vertical = 4.dp)) {
                     Text(stringResource(R.string.repos_set_default_scope), style = MaterialTheme.typography.bodyLarge)

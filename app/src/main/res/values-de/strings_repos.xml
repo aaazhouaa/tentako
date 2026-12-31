@@ -197,6 +197,9 @@
     <string name="repos_set_highlight_summary">Färbt Schlüsselwörter, Strings und Kommentare</string>
     <string name="repos_set_history">Suchen und besuchte Repositorys merken</string>
     <string name="repos_set_history_summary">Nur auf diesem Gerät</string>
+    <string name="repos_set_page">Repository-Seite</string>
+    <string name="repos_set_pinned_discussions">Angeheftete Diskussionen anzeigen</string>
+    <string name="repos_set_pinned_discussions_summary">Bis zu 2 angeheftete Diskussionen über den Themen</string>
     <string name="repos_set_search">Suche</string>
     <string name="repos_set_tab">Tabbreite</string>
     <string name="repos_set_theme">Code-Farben</string>

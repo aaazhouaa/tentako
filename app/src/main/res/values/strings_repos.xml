@@ -197,6 +197,9 @@
     <string name="repos_set_highlight_summary">Colors keywords, strings and comments</string>
     <string name="repos_set_history">Remember searches and visited repositories</string>
     <string name="repos_set_history_summary">Only on this device</string>
+    <string name="repos_set_page">Repository page</string>
+    <string name="repos_set_pinned_discussions">Show pinned discussions</string>
+    <string name="repos_set_pinned_discussions_summary">Up to 2 pinned discussions above the topics</string>
     <string name="repos_set_search">Search</string>
     <string name="repos_set_tab">Tab width</string>
     <string name="repos_set_theme">Code colors</string>

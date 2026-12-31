@@ -82,7 +82,7 @@ object SettingsJson {
             mapOf("fontSize" to Shape.Whole(6..40), "tabWidth" to Shape.Whole(1..16)),
         "actions_settings" to switches("wrapLines", "timestamps", "confirmRerun") +
             mapOf("logFontSize" to Shape.Whole(6..40), "autoRefreshSeconds" to Shape.Whole(0..3600), "maxLogMegabytes" to Shape.Whole(1..64)),
-        "repos_settings" to switches("wrap", "lineNumbers", "highlight", "keepHistory", "sectionBar", "doubleTapUp", "arrowLeavesCode", "starHideForks", "starHideArchived", "ownHideForks", "ownHideArchived") +
+        "repos_settings" to switches("wrap", "lineNumbers", "highlight", "keepHistory", "sectionBar", "showPinnedDiscussions", "doubleTapUp", "arrowLeavesCode", "starHideForks", "starHideArchived", "ownHideForks", "ownHideArchived") +
             words("theme", "defaultScope", "starSort", "ownSort", "ownAffiliation") +
             mapOf("fontSize" to Shape.Whole(8..28), "tabWidth" to Shape.Whole(1..8), "folded" to Shape.Several),
         "people_settings" to switches("mermaid", "math", "diagramsOnTap", "smartText", "showContributions", "showProfileReadme", "feedPreReleases", "feedFinds", "wrapCode") + words("feedView", "feedFilter"),

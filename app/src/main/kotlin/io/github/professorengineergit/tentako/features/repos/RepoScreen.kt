@@ -167,6 +167,7 @@ private fun <T> now(value: T) = Loaded(value, System.currentTimeMillis(), null)
 fun RepoScreen(repo: String, main: MainViewModel) {
     val model: LoadModel<Repo> = viewModel(key = RepoModels.repoKey(repo)) { RepoModels.repo(repo) }
     val state by model.state.collectAsStateWithLifecycle()
+    val repoSettings by ReposSettings.state.collectAsStateWithLifecycle()
     val loaded = state.loaded?.value
     val context = LocalContext.current
     val permission = androidx.activity.compose.rememberLauncherForActivityResult(androidx.activity.result.contract.ActivityResultContracts.RequestPermission()) { granted ->
@@ -331,8 +332,8 @@ fun RepoScreen(repo: String, main: MainViewModel) {
                             }
                         } else null,
                     )
-                    if (r.hasDiscussions) PinnedDiscussions(repo, main)
                     Entries(r, main, pulls)
+                    if (repoSettings.showPinnedDiscussions && r.hasDiscussions) PinnedDiscussions(repo, main)
                     Column(
                         Modifier.fillMaxWidth().padding(start = 20.dp, end = 20.dp, top = 6.dp),
                         verticalArrangement = Arrangement.spacedBy(10.dp),

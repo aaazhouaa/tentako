@@ -30,6 +30,7 @@ data class CodeSettings(
     val keepHistory: Boolean = true,
     /** repo sections as a swipeable bar like github.com instead of a list */
     val sectionBar: Boolean = false,
+    val showPinnedDiscussions: Boolean = false,
     /** double tap on empty space in a folder goes up one level */
     val doubleTapUp: Boolean = false,
     /** the arrow in files and folders leads straight out to the repository, not one folder up */
@@ -72,6 +73,7 @@ object ReposSettings {
             putString("defaultScope", next.defaultScope.name)
             putBoolean("keepHistory", next.keepHistory)
             putBoolean("sectionBar", next.sectionBar)
+            putBoolean("showPinnedDiscussions", next.showPinnedDiscussions)
             putBoolean("doubleTapUp", next.doubleTapUp)
             putBoolean("arrowLeavesCode", next.arrowLeavesCode)
             putStringSet("folded", next.folded)
@@ -104,6 +106,7 @@ object ReposSettings {
             defaultScope = prefs.getString("defaultScope", null)?.let { n -> SearchScope.entries.firstOrNull { it.name == n } } ?: d.defaultScope,
             keepHistory = prefs.getBoolean("keepHistory", d.keepHistory),
             sectionBar = prefs.getBoolean("sectionBar", d.sectionBar),
+            showPinnedDiscussions = prefs.getBoolean("showPinnedDiscussions", d.showPinnedDiscussions),
             doubleTapUp = prefs.getBoolean("doubleTapUp", d.doubleTapUp),
             arrowLeavesCode = prefs.getBoolean("arrowLeavesCode", d.arrowLeavesCode),
             folded = prefs.getStringSet("folded", null)?.toSet() ?: d.folded,

@@ -197,6 +197,9 @@
     <string name="repos_set_highlight_summary">为关键字、字符串和注释着色</string>
     <string name="repos_set_history">记住搜索和访问过的仓库</string>
     <string name="repos_set_history_summary">仅保存在此设备上</string>
+    <string name="repos_set_page">仓库页面</string>
+    <string name="repos_set_pinned_discussions">显示置顶讨论</string>
+    <string name="repos_set_pinned_discussions_summary">在主题标签上方显示最多 2 条置顶讨论</string>
     <string name="repos_set_search">搜索</string>
     <string name="repos_set_tab">制表符宽度</string>
     <string name="repos_set_theme">代码颜色</string>
