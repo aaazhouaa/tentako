@@ -1,24 +1,18 @@
 package io.github.professorengineergit.tentako.ui
 
-import androidx.compose.ui.hapticfeedback.HapticFeedbackType
-import io.github.professorengineergit.tentako.data.WinterMode
-import androidx.compose.ui.unit.toSize
-import androidx.compose.ui.unit.IntSize
-import androidx.compose.ui.layout.positionInWindow
-import androidx.compose.ui.layout.onGloballyPositioned
-import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.graphics.drawscope.withTransform
-import androidx.compose.ui.graphics.drawscope.clipRect
-import androidx.compose.ui.draw.drawBehind
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.compositionLocalOf
-import androidx.compose.runtime.Stable
-import androidx.compose.material3.Scaffold
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.Stable
+import androidx.compose.runtime.compositionLocalOf
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.unit.IntSize
+import io.github.professorengineergit.tentako.data.WinterMode
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
@@ -33,7 +27,7 @@ import io.github.professorengineergit.tentako.data.Winter
 import kotlin.math.min
 import kotlin.random.Random
 
-// Around New Year everything that is snow turns to gold, and fireworks go up behind it
+// Around New Year everything that is snow turns to gold, and fireworks go up above it
 
 internal val PartyBurst = listOf(Color(0xFF7C3AED), Color(0xFFD8589F), Color(0xFFF08A4B), Color(0xFFF6BE62), Color(0xFFFFE9B8))
 internal val PartyPull = listOf(Color(0xFF4C3AA8), Color(0xFF8B4FB8), Color(0xFFD9568F), Color(0xFFF08A4B), Color(0xFFF6BE62))
@@ -60,7 +54,7 @@ fun Winter.levels(dark: Boolean): List<Long> = when {
 internal class Sky {
     private val up = ArrayList<Willow>()
     private val random = Random(System.nanoTime())
-    private var time = 0f
+    private var time by mutableFloatStateOf(0f)
     private var next = 0.4f
     val burning get() = up.size
 
@@ -95,11 +89,10 @@ private val NightHues = Gold.take(2) + Dawn.drop(2)
 /** the pale ones would vanish on a light screen */
 private val DayHues = listOf(Color(0xFFD97706), Color(0xFFE11D48), Color(0xFF7C3AED), Color(0xFF2563EB), Color(0xFFC2410C))
 
-/** what goes on behind the pages of the app. All of them show a part of the same sky, so it goes on from pane to pane */
+/** the sky over the pages of the app. All of them see the same one, so it goes on from pane to pane */
 @Stable
 internal class Backdrop {
     val sky = Sky()
-    val clock = SnowClock()
     var area by mutableStateOf(IntSize.Zero)
 }
 
@@ -107,7 +100,7 @@ internal class Backdrop {
 @Composable
 internal fun feltFireworks(): Boolean = LocalSettings.current.winter.mode == WinterMode.ULTRA
 
-/** null while there is nothing behind the pages */
+/** null while there is no sky */
 internal val LocalBackdrop = compositionLocalOf<Backdrop?> { null }
 
 /** a small firework near the top when the app opens, then one about every half minute */
@@ -127,35 +120,21 @@ internal fun rememberBackdrop(on: Boolean): Backdrop? {
             last = now
             val lit = backdrop.sky.step(dt, if (level == MotionLevel.FULL) 30f else 60f, low = 0.24f, reach = 0.6f)
             if (lit && felt) feel.play(Moments.farFirework, HapticFeedbackType.SegmentFrequentTick)
-            backdrop.clock.time += dt * 0.6f
         }
     }
     return backdrop
 }
 
-/** the colour of the page with whatever is up in the sky, for everything that would cover it with a plain colour */
+/** the fireworks over the pages, so no page or card hides them */
 @Composable
-internal fun Modifier.ground(color: Color = MaterialTheme.colorScheme.background): Modifier {
-    val backdrop = LocalBackdrop.current ?: return background(color)
+internal fun SkyLayer(backdrop: Backdrop, modifier: Modifier = Modifier) {
+    if (LocalSettings.current.motion == MotionLevel.OFF) return
     val night = onDark()
-    val sparks = sparks()
-    val count = flakes(62)
-    var origin by remember { mutableStateOf(Offset.Zero) }
-    return onGloballyPositioned { origin = it.positionInWindow() }.drawBehind {
-        drawRect(color)
-        val time = backdrop.clock.time
-        val area = backdrop.area.toSize()
-        if (area.isEmpty()) return@drawBehind
-        clipRect {
-            withTransform({ translate(-origin.x, -origin.y); inset(0f, 0f, size.width - area.width, size.height - area.height) }) {
-                snow(time, count, Color.White, 0.8f, fade = 1f, sparks = sparks)
-                backdrop.sky.draw(this, night, 0.7f)
-            }
-        }
-    }
+    // draws again by itself: [Sky.draw] reads the time it goes on with
+    Canvas(modifier) { backdrop.sky.draw(this, night, 0.7f) }
 }
 
-/** a Scaffold that lets the sky behind it through */
+/** a page under the sky */
 @Composable
 internal fun PageScaffold(
     modifier: Modifier = Modifier,
@@ -164,12 +143,9 @@ internal fun PageScaffold(
     floatingActionButton: @Composable () -> Unit = {},
     content: @Composable (PaddingValues) -> Unit,
 ) = Box(propagateMinConstraints = true) {
-    val open = LocalBackdrop.current != null
-    // a layer of its own, or the whole page would be drawn again with every picture
-    Box(Modifier.matchParentSize().graphicsLayer().then(if (open) Modifier.ground() else Modifier))
     Scaffold(
         modifier, topBar, bottomBar, floatingActionButton = floatingActionButton,
-        containerColor = if (open) Color.Transparent else MaterialTheme.colorScheme.background, contentColor = MaterialTheme.colorScheme.onBackground, content = content,
+        containerColor = MaterialTheme.colorScheme.background, contentColor = MaterialTheme.colorScheme.onBackground, content = content,
     )
 }
 

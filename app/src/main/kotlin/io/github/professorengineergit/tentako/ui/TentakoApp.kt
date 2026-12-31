@@ -364,8 +364,10 @@ private fun MainFrame(main: MainViewModel, snackbar: SnackbarHostState) {
         Box((if (WinterEffect.TOUCH in winter) Modifier.powder(powder) else Modifier).then(if (WinterEffect.DRIFT in winter && settings.motion != MotionLevel.OFF) Modifier.brushes(drift) else Modifier).onSizeChanged { backdrop?.area = it }) {
             Box(if (NewYearShow.playing) Modifier.background(FlightSky).graphicsLayer { scaleX = NewYearShow.arrival; scaleY = NewYearShow.arrival } else Modifier) { CompositionLocalProvider(LocalBackdrop provides backdrop) { content() } }
             val snowing = !NewYearShow.playing
+            // around New Year the sky and the snow go over the pages, so no card hides them
+            if (snowing && festive) backdrop?.let { SkyLayer(it, Modifier.matchParentSize()) }
             if (!festive && WinterEffect.FROST in winter) Frost(Modifier.matchParentSize())
-            if (snowing && !festive && WinterEffect.AIR in winter) Snowfall(Modifier.matchParentSize(), count = 62, alpha = 0.8f, fade = 1f)
+            if (snowing && WinterEffect.AIR in winter) Snowfall(Modifier.matchParentSize(), count = 62, alpha = 0.8f, fade = 1f)
             if (WinterEffect.TOUCH in winter) PowderLayer(powder, Modifier.matchParentSize())
             if (WinterEffect.MERGE in winter) SnowBurstLayer(Modifier.matchParentSize(), backdrop)
             NewYear(Modifier.matchParentSize())
