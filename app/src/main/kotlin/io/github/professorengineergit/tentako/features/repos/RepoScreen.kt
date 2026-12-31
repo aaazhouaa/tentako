@@ -1059,6 +1059,7 @@ private fun ForkSync(r: Repo, parent: String) {
         } else haptics.performHapticFeedback(HapticFeedbackType.Reject)
     }
     val (ahead, behind) = divergence ?: return
+    if (behind == 0) return
     Row(Modifier.padding(bottom = 10.dp), verticalAlignment = Alignment.CenterVertically) {
         Text(
             stringResource(R.string.repos_divergence, ahead, behind),
