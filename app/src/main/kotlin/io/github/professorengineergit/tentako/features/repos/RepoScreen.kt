@@ -1,5 +1,7 @@
 package io.github.professorengineergit.tentako.features.repos
 
+import io.github.professorengineergit.tentako.features.people.PinnedDiscussions
+import io.github.professorengineergit.tentako.features.issues.IssuesFeature
 import io.github.professorengineergit.tentako.ui.fadingEdges
 import io.github.professorengineergit.tentako.features.translate.TranslatedText
 import androidx.compose.ui.platform.LocalWindowInfo
@@ -33,7 +35,11 @@ import kotlinx.coroutines.launch
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.ui.draw.alpha
 import io.github.professorengineergit.tentako.features.more.MoreFeature
 import io.github.professorengineergit.tentako.features.more.OfflineChip
@@ -143,6 +149,11 @@ import io.github.professorengineergit.tentako.ui.ScreenScaffold
 import io.github.professorengineergit.tentako.ui.SectionHeader
 import io.github.professorengineergit.tentako.ui.Snack
 import io.github.professorengineergit.tentako.ui.Snacks
+import io.github.professorengineergit.tentako.ui.Moments
+import io.github.professorengineergit.tentako.ui.PopIcon
+import io.github.professorengineergit.tentako.ui.burstWhenOn
+import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.foundation.layout.RowScope
 import io.github.professorengineergit.tentako.ui.TentakoIcons
 import io.github.professorengineergit.tentako.ui.isDark
 import java.text.DecimalFormat
@@ -167,6 +178,10 @@ fun RepoScreen(repo: String, main: MainViewModel) {
     var pulls by remember { mutableIntStateOf(0) }
     val session by AppGraph.session.state.collectAsStateWithLifecycle()
     val guest = session == Session.Kind.GUEST
+    // whoever is here for the app wants to follow and report, not to fork
+    val simple = LocalSettings.current.simple || guest
+    val following by Apps.followed().collectAsStateWithLifecycle()
+    val follow = rememberFollow()
     val star: LoadModel<Boolean> = viewModel(key = "repos:star:$repo:$guest") { LoadModel(autoLoad = false) { now(ReposSource.isStarred(repo)) } }
     val watch: LoadModel<WatchState> = viewModel(key = "repos:watch:$repo:$guest") { LoadModel(autoLoad = false) { now(ReposSource.watchState(repo)) } }
     val fork: LoadModel<Boolean> = viewModel(key = "repos:forked:$repo:$guest") { LoadModel(autoLoad = false) { now(ReposSource.forkedByMe(repo)) } }
@@ -225,7 +240,7 @@ fun RepoScreen(repo: String, main: MainViewModel) {
             IconButton(onClick = { menu = true }) { Icon(Icons.Outlined.MoreVert, stringResource(R.string.more)) }
             DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
                 val own = me != null && loaded?.owner.equals(me, ignoreCase = true)
-                if (!own && !forked) DropdownMenuItem(text = { Text(stringResource(R.string.repos_fork)) }, onClick = {
+                if (!simple && !own && !forked) DropdownMenuItem(text = { Text(stringResource(R.string.repos_fork)) }, onClick = {
                     menu = false
                     change { forkDialog = true }
                 })
@@ -279,7 +294,7 @@ fun RepoScreen(repo: String, main: MainViewModel) {
                         WatchState.IGNORING -> R.string.repos_button_ignoring
                         else -> R.string.repos_button_watch
                     }
-                    val watchAction: (@Composable () -> Unit)? = if (own) null else {
+                    val watchAction: (@Composable () -> Unit)? = if (own || simple) null else {
                         {
                             IconButton(onClick = { if (watchKnown) change { watchSheet = true } else watch.load(true) }, modifier = Modifier.size(36.dp)) {
                                 Icon(
@@ -291,20 +306,32 @@ fun RepoScreen(repo: String, main: MainViewModel) {
                         }
                     }
                     val starKnown = guest || starred != null
-                    val starAction: @Composable () -> Unit = {
-                        IconButton(
-                            onClick = { if (starKnown) change { ReposActions.star(repo, starred != true) } else star.load(true) },
-                            enabled = starKnown || starState.problem != null,
-                            modifier = Modifier.size(36.dp),
-                        ) {
-                            Icon(
-                                if (starred == true) RepoIcons.StarFilled else RepoIcons.Star,
-                                stringResource(if (starred == true) R.string.repos_unstar else R.string.repos_star),
-                                tint = if (starred == true) StarColor else LocalContentColor.current,
-                            )
+                    val starAction: (@Composable () -> Unit)? = if (simple) null else {
+                        {
+                            IconButton(
+                                onClick = { if (starKnown) change { ReposActions.star(repo, starred != true) } else star.load(true) },
+                                enabled = starKnown || starState.problem != null,
+                                modifier = Modifier.size(36.dp),
+                            ) {
+                                Icon(
+                                    if (starred == true) RepoIcons.StarFilled else RepoIcons.Star,
+                                    stringResource(if (starred == true) R.string.repos_unstar else R.string.repos_star),
+                                    tint = if (starred == true) StarColor else LocalContentColor.current,
+                                )
+                            }
                         }
                     }
-                    RepoHeader(r, shownStars(r.stars, atLoad, starred), main, pulls, watchAction, starAction)
+                    RepoHeader(
+                        r, shownStars(r.stars, atLoad, starred), main, pulls, watchAction, starAction,
+                        buttons = if (simple) {
+                            { modifier, stacked ->
+                                FollowButton(modifier, stacked, repo in following) { follow(repo) }
+                                HeaderButton(TentakoIcons.Report, R.string.report_button, R.string.report_title, modifier, stacked) { main.navigate(IssuesFeature.screen(repo, "new")) }
+                                StarButton(modifier, stacked, guest, starred, failed = starState.problem != null, onRetry = { star.load(true) }) { change { ReposActions.star(repo, starred != true) } }
+                            }
+                        } else null,
+                    )
+                    if (r.hasDiscussions) PinnedDiscussions(repo, main)
                     Entries(r, main, pulls)
                     Column(
                         Modifier.fillMaxWidth().padding(start = 20.dp, end = 20.dp, top = 6.dp),
@@ -367,12 +394,14 @@ private fun PulledWith(pulls: Int, model: LoadModel<*>) {
 }
 
 val StarColor = androidx.compose.ui.graphics.Color(0xFFE3B341)
+private val StarBurst = listOf(androidx.compose.ui.graphics.Color(0xFFF2CC60), StarColor, androidx.compose.ui.graphics.Color(0xFFDB8B3A), androidx.compose.ui.graphics.Color(0xFFE3B341))
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun RepoHeader(
     r: Repo, stars: Int, main: MainViewModel, pulls: Int,
-    watch: (@Composable () -> Unit)?, starAction: @Composable () -> Unit,
+    watch: (@Composable () -> Unit)?, starAction: (@Composable () -> Unit)?,
+    buttons: (@Composable RowScope.(Modifier, Boolean) -> Unit)? = null,
 ) {
     val colors = MaterialTheme.colorScheme
     Column(Modifier.fillMaxWidth().padding(start = 20.dp, end = 20.dp, bottom = 8.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -387,10 +416,10 @@ private fun RepoHeader(
                             maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false),
                         )
                         // each 36dp button pads its icon by 6dp; the overlap keeps the two icons as far apart as the name is from the bell
-                        CompositionLocalProvider(LocalMinimumInteractiveComponentSize provides 36.dp) {
+                        if (watch != null || starAction != null) CompositionLocalProvider(LocalMinimumInteractiveComponentSize provides 36.dp) {
                             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy((-6).dp)) {
                                 watch?.invoke()
-                                starAction()
+                                starAction?.invoke()
                             }
                         }
                     }
@@ -407,6 +436,7 @@ private fun RepoHeader(
                 Count(pluralStringResource(R.plurals.repos_n_forks, r.forks, compactCount(r.forks)), list(RepoSection.FORKS).takeIf { r.forks > 0 })
                 Count(pluralStringResource(R.plurals.repos_n_watchers, r.watchers, compactCount(r.watchers)), list(RepoSection.WATCHERS).takeIf { r.canPush })
             }
+            if (buttons != null) HeaderButtons(buttons)
         }
         if (r.isPrivate || r.archived) Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             if (r.isPrivate) Badge(stringResource(R.string.repos_private))
@@ -495,6 +525,83 @@ private fun Count(text: String, onClick: (() -> Unit)?) {
         style = MaterialTheme.typography.titleSmall.copy(fontSize = 13.sp, lineHeight = 17.sp), color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1,
         modifier = Modifier.clip(CircleShape).then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier).padding(vertical = 4.dp),
     )
+}
+
+/** three equal buttons in one row. all put the sign over the label when one label, in any state, needs it */
+@Composable
+private fun HeaderButtons(buttons: @Composable RowScope.(Modifier, stacked: Boolean) -> Unit) {
+    val labels = listOf(
+        R.string.repos_button_star, R.string.repos_button_starred, R.string.repos_button_watch,
+        R.string.repos_button_watching, R.string.repos_button_ignoring, R.string.repos_button_fork,
+        R.string.apps_follow, R.string.apps_following, R.string.report_button,
+    ).map { stringResource(it) }
+    val measurer = rememberTextMeasurer()
+    val style = MaterialTheme.typography.labelLarge
+    val gap = 6.dp
+    BoxWithConstraints(Modifier.widthIn(max = 480.dp).fillMaxWidth()) {
+        val density = LocalDensity.current
+        val widest = remember(labels, style, density) { with(density) { labels.maxOf { measurer.measure(it, style, maxLines = 1).size.width }.toDp() } }
+        val stacked = widest + ButtonSign + ButtonGap + ButtonEdge * 2 + 2.dp > (maxWidth - gap * 2) / 3
+        Row(horizontalArrangement = Arrangement.spacedBy(gap)) { buttons(Modifier.weight(1f), stacked) }
+    }
+}
+
+private val ButtonSign = 18.dp
+private val ButtonGap = 4.dp
+private val ButtonEdge = 8.dp
+
+@Composable
+private fun StarButton(modifier: Modifier, stacked: Boolean, guest: Boolean, starred: Boolean?, failed: Boolean, onRetry: () -> Unit, onClick: () -> Unit) {
+    val known = guest || starred != null
+    HeaderButton(
+        null, if (!known) null else if (starred == true) R.string.repos_button_starred else R.string.repos_button_star,
+        if (starred == true) R.string.repos_starred_button else R.string.repos_star,
+        // gold dust when a star lands, the icon gives the feeling to it
+        modifier.burstWhenOn(starred, StarBurst, haptic = false),
+        stacked, on = starred == true, enabled = known || failed, onClick = if (known) onClick else onRetry,
+        sign = { PopIcon(starred, RepoIcons.StarFilled, RepoIcons.Star, StarColor, LocalContentColor.current, null, ButtonSign, Moments.starSweep) },
+    )
+}
+
+@Composable
+private fun FollowButton(modifier: Modifier, stacked: Boolean, following: Boolean, onClick: () -> Unit) =
+    HeaderButton(TentakoIcons.Apps, if (following) R.string.apps_following else R.string.apps_follow, if (following) R.string.apps_unfollow else R.string.apps_follow_full, modifier, stacked, on = following, onClick = onClick)
+
+/** [label] is short, null while unknown. [full] is what it means, for TalkBack */
+@Composable
+private fun HeaderButton(
+    icon: ImageVector?, label: Int?, full: Int, modifier: Modifier, stacked: Boolean, on: Boolean = false, enabled: Boolean = true,
+    sign: @Composable () -> Unit = { Icon(icon!!, null, Modifier.size(ButtonSign)) }, onClick: () -> Unit,
+) {
+    val description = stringResource(full)
+    val text: @Composable (Modifier) -> Unit = {
+        val style = MaterialTheme.typography.labelLarge
+        Text(
+            if (label == null) "…" else stringResource(label), it.clearAndSetSemantics { contentDescription = description }, maxLines = 1, softWrap = false,
+            autoSize = TextAutoSize.StepBased(minFontSize = 9.sp, maxFontSize = style.fontSize, stepSize = 0.5.sp), style = style,
+        )
+    }
+    val padding = PaddingValues(horizontal = ButtonEdge, vertical = 8.dp)
+    val content: @Composable RowScope.() -> Unit = {
+        if (stacked) Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            sign()
+            text(Modifier)
+        } else {
+            sign()
+            text(Modifier.padding(start = ButtonGap))
+        }
+    }
+    Surface(
+        onClick = onClick, enabled = enabled, shape = RoundedCornerShape(12.dp),
+        color = if (on) MaterialTheme.colorScheme.secondaryContainer else MaterialTheme.colorScheme.surfaceContainerHigh,
+        contentColor = if (on) MaterialTheme.colorScheme.onSecondaryContainer else MaterialTheme.colorScheme.onSurface,
+        modifier = modifier.semantics { role = Role.Button },
+    ) {
+        Row(
+            Modifier.padding(padding).defaultMinSize(minHeight = 36.dp),
+            horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically, content = content,
+        )
+    }
 }
 
 @Composable
@@ -600,6 +707,7 @@ private fun Entries(r: Repo, main: MainViewModel, pulls: Int) {
             }
         }
     } else {
+
         GroupCard {
             EntryGrid(items)
         }

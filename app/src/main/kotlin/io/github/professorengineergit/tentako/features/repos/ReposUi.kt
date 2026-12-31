@@ -210,7 +210,7 @@ fun <T> PagedList(
                 }
             }
         }
-        if (state.loadedOnce) ToTop(listState, Modifier.align(Alignment.BottomEnd).padding(bottom = LocalCoveredEnd.current + bottom - 24.dp))
+        if (state.loadedOnce) ToTop(listState, Modifier.align(Alignment.BottomEnd).padding(bottom = LocalCoveredEnd.current))
     }
 }
 
