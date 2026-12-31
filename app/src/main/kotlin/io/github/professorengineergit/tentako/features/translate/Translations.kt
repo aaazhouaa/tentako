@@ -39,6 +39,8 @@ import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
 import io.github.professorengineergit.tentako.R
 import io.github.professorengineergit.tentako.data.AppGraph
 import io.github.professorengineergit.tentako.data.AppLanguage
@@ -86,6 +88,15 @@ object Translations {
         working.remove(key)?.cancel()
         shown -= key
         if (title != null) titles -= Key(title, key.into)
+    }
+
+    /** the prompt sent the reader to the translator app: try the page again once they are back */
+    private var awaitingReturn = false
+
+    fun retryWhenBack() {
+        if (!awaitingReturn) return
+        awaitingReturn = false
+        if (bulk) tick++
     }
 
     /** another tap of the ball puts the originals back everywhere, also on pages that are not open right now */
@@ -164,7 +175,10 @@ object Translations {
                 action = R.string.translate_download,
             ) { Translators.openLanguageManager(AppGraph.context) }
         } ?: Snack(R.string.translate_failed)
-        TranslationFailed.Reason.UNREACHABLE -> Snack(R.string.translate_unreachable, action = R.string.translate_open) { Translators.openOffline(AppGraph.context) }
+        TranslationFailed.Reason.UNREACHABLE -> Snack(R.string.translate_unreachable, action = R.string.translate_open) {
+            awaitingReturn = true
+            Translators.openOffline(AppGraph.context)
+        }
         TranslationFailed.Reason.FAILED -> e.why?.let { Snack(R.string.translate_failed_why, listOf(it)) } ?: Snack(R.string.translate_failed)
     }
 }
@@ -216,6 +230,7 @@ fun TranslatedText(
 fun TranslateBall() {
     val settings = LocalSettings.current
     if (!settings.translate) return
+    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { Translations.retryWhenBack() }
     val context = LocalContext.current
     val links = LocalUriHandler.current
     val on = Translations.bulk

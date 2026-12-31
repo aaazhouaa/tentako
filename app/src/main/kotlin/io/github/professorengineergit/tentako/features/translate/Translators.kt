@@ -75,7 +75,9 @@ object Translators {
     /** Offline Translator's list of languages, where a missing one can be downloaded */
     fun openLanguageManager(context: Context) {
         val intent = context.packageManager.getLaunchIntentForPackage(OFFLINE) ?: return
-        intent.putExtra("dev.davidv.translator.OPEN_LANGUAGE_MANAGER", true).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        // without CLEAR_TOP | SINGLE_TOP an existing task is only brought to the front, and the extra never reaches onNewIntent
+        intent.putExtra("dev.davidv.translator.OPEN_LANGUAGE_MANAGER", true)
+            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP)
         runCatching { context.startActivity(intent) }
     }
 
@@ -151,7 +153,11 @@ object Translators {
                     )
                 }
             })
-            return withTimeout(60_000) { answer.await() }
+            return try {
+                withTimeout(60_000) { answer.await() }
+            } catch (e: TimeoutCancellationException) {
+                throw TranslationFailed(TranslationFailed.Reason.FAILED)
+            }
         }
     }
 
@@ -171,9 +177,13 @@ object Translators {
             val explicit = Intent("$OFFLINE.ITranslationService").setComponent(ComponentName(OFFLINE, "$OFFLINE.AidlTranslationService"))
             val implicit = Intent("$OFFLINE.ITranslationService").setPackage(OFFLINE)
             if (!context.bindService(explicit, connection, Context.BIND_AUTO_CREATE) && !context.bindService(implicit, connection, Context.BIND_AUTO_CREATE)) throw failed
-            return block(Service(ITranslationService.Stub.asInterface(withTimeout(10_000) { binder.await() }), gone))
-        } catch (e: TimeoutCancellationException) {
-            throw failed
+            // a cold start of the translator can take a while before the service answers
+            val remote = try {
+                withTimeout(30_000) { binder.await() }
+            } catch (e: TimeoutCancellationException) {
+                throw failed
+            }
+            return block(Service(ITranslationService.Stub.asInterface(remote), gone))
         } catch (e: android.os.RemoteException) {
             throw failed
         } catch (e: SecurityException) {
