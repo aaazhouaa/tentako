@@ -41,6 +41,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import io.github.professorengineergit.tentako.R
 import io.github.professorengineergit.tentako.data.AppGraph
+import io.github.professorengineergit.tentako.data.AppLanguage
 import io.github.professorengineergit.tentako.features.people.markdown.Emoji
 import io.github.professorengineergit.tentako.ui.LocalSettings
 import io.github.professorengineergit.tentako.ui.Snack
@@ -51,6 +52,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import java.util.Locale
 
 /** what is shown translated right now. Kept until the app is closed, so a comment stays translated when it scrolls away */
 object Translations {
@@ -154,7 +156,14 @@ object Translations {
     internal fun message(e: TranslationFailed): Snack = when (e.reason) {
         TranslationFailed.Reason.NO_LANGUAGE -> Snack(R.string.translate_no_language)
         TranslationFailed.Reason.SAME -> Snack(R.string.translate_same)
-        TranslationFailed.Reason.NOT_LOADED -> e.language?.let { Snack(R.string.translate_not_loaded, listOf(it)) } ?: Snack(R.string.translate_failed)
+        TranslationFailed.Reason.NOT_LOADED -> e.language?.let { code ->
+            val tag = AppLanguage.current(AppGraph.context)
+            val locale = if (tag.isEmpty()) Locale.getDefault() else Locale.forLanguageTag(tag)
+            Snack(
+                R.string.translate_not_loaded, listOf(Translators.languageName(code, locale)),
+                action = R.string.translate_download,
+            ) { Translators.openLanguageManager(AppGraph.context) }
+        } ?: Snack(R.string.translate_failed)
         TranslationFailed.Reason.UNREACHABLE -> Snack(R.string.translate_unreachable, action = R.string.translate_open) { Translators.openOffline(AppGraph.context) }
         TranslationFailed.Reason.FAILED -> e.why?.let { Snack(R.string.translate_failed_why, listOf(it)) } ?: Snack(R.string.translate_failed)
     }

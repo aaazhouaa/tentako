@@ -92,7 +92,7 @@ object Snacks {
         val now = SystemClock.elapsedRealtime()
         item.until?.let { return it - now }
         item.snack.duration?.let { return it }
-        val usual = if (item.snack.action != null) 8_000L else 4_000L
+        val usual = if (item.snack.action != null) 8_000L else 5_000L
         val time = if (slowReader(context)) maxOf(usual, 10_000L) else usual
         startedAt.getOrPut(item) { now }.let { return it + time - now }
     }

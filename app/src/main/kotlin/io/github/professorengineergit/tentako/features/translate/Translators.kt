@@ -72,6 +72,17 @@ object Translators {
         runCatching { context.startActivity(intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
     }
 
+    /** Offline Translator's list of languages, where a missing one can be downloaded */
+    fun openLanguageManager(context: Context) {
+        val intent = context.packageManager.getLaunchIntentForPackage(OFFLINE) ?: return
+        intent.putExtra("dev.davidv.translator.OPEN_LANGUAGE_MANAGER", true).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        runCatching { context.startActivity(intent) }
+    }
+
+    /** the name the reader knows a language by, the same one Offline Translator shows */
+    fun languageName(code: String, locale: Locale): String =
+        Locale.forLanguageTag(code).getDisplayLanguage(locale).ifEmpty { code }.replaceFirstChar { it.titlecase(locale) }
+
     /** false when the app is gone */
     fun open(context: Context, translator: Translator, text: String): Boolean = try {
         // an intent has room for about 500 KB

@@ -33,4 +33,13 @@ class TranslatorsTest {
         assertEquals(listOf("Language pair en -> de not installed"), snack.args)
         assertEquals(R.string.translate_failed, Translations.message(TranslationFailed(Reason.FAILED)).text)
     }
+
+    @Test fun offersToDownloadTheLanguageItNames() {
+        val app = ApplicationProvider.getApplicationContext<android.app.Application>()
+        AppGraph.init(app)
+        val snack = Translations.message(TranslationFailed(Reason.NOT_LOADED, language = "en"))
+        assertEquals(R.string.translate_not_loaded, snack.text)
+        assertEquals(R.string.translate_download, snack.action)
+        assertNotNull(snack.onAction)
+    }
 }

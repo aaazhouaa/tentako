@@ -439,6 +439,7 @@
     <string name="translate_ball_offline">One-tap translation needs Offline Translator</string>
     <string name="translate_no_language">Could not tell which language this is</string>
     <string name="translate_not_loaded">Download %1$s in Offline Translator first</string>
+    <string name="translate_download">Download</string>
     <string name="translate_same">This is in your language already</string>
     <string name="translate_failed">Could not translate this</string>
     <string name="translate_failed_why">Could not translate this: %1$s</string>
