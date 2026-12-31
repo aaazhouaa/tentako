@@ -254,7 +254,7 @@ fun TranslateBall() {
                 if (on) return@Surface Translations.toggleBulk()
                 val apps = Translators.installed(context)
                 if (apps.any { it.inPlace }) Translations.toggleBulk()
-                else if (apps.isEmpty()) Snacks.show(Snack(R.string.translate_no_app))
+                else if (apps.isEmpty()) Snacks.show(Snack(R.string.translate_no_app, action = R.string.translate_get) { links.openUri(Translators.OFFLINE_PAGE) })
                 else Snacks.show(Snack(R.string.translate_ball_offline, action = R.string.translate_get) { links.openUri(Translators.OFFLINE_PAGE) })
             },
             shape = CircleShape,

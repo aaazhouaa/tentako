@@ -36,7 +36,7 @@ class TranslationFailed(val reason: Reason, val language: String? = null, val wh
 object Translators {
     /** Offline Translator, free software, works on the phone itself */
     const val OFFLINE = "dev.davidv.translator"
-    const val OFFLINE_PAGE = "https://f-droid.org/packages/dev.davidv.translator/"
+    const val OFFLINE_PAGE = "https://github.com/DavidVentura/offline-translator"
 
     private const val ACTION_TRANSLATE = "android.intent.action.TRANSLATE"
 
