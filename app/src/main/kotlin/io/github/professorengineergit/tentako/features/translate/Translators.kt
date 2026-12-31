@@ -167,8 +167,10 @@ object Translators {
             override fun onNullBinding(name: ComponentName) { binder.completeExceptionally(failed) }
         }
         try {
-            val intent = Intent("$OFFLINE.ITranslationService").setPackage(OFFLINE)
-            if (!context.bindService(intent, connection, Context.BIND_AUTO_CREATE)) throw failed
+            // an explicit component also wakes the app while Android still keeps it stopped
+            val explicit = Intent("$OFFLINE.ITranslationService").setComponent(ComponentName(OFFLINE, "$OFFLINE.AidlTranslationService"))
+            val implicit = Intent("$OFFLINE.ITranslationService").setPackage(OFFLINE)
+            if (!context.bindService(explicit, connection, Context.BIND_AUTO_CREATE) && !context.bindService(implicit, connection, Context.BIND_AUTO_CREATE)) throw failed
             return block(Service(ITranslationService.Stub.asInterface(withTimeout(10_000) { binder.await() }), gone))
         } catch (e: TimeoutCancellationException) {
             throw failed
