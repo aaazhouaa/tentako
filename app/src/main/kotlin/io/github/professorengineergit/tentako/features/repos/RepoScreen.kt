@@ -83,11 +83,11 @@ import androidx.compose.material.icons.outlined.MoreVert
 import androidx.compose.material.icons.outlined.Notifications
 import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material.icons.outlined.Share
+import androidx.compose.material.icons.outlined.Refresh
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LocalMinimumInteractiveComponentSize
@@ -444,11 +444,13 @@ private fun RepoHeader(
             if (r.archived) Badge(stringResource(R.string.repos_archived))
         }
         r.parent?.let { parent ->
-            Text(
-                stringResource(R.string.repos_forked_from, parent), style = MaterialTheme.typography.bodySmall, color = colors.primary,
-                modifier = Modifier.clickable { main.repos(RepoPaths.repo(parent)) }.padding(vertical = 4.dp),
-            )
-            if (r.canPush && !r.archived) ForkSync(r, parent)
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Text(
+                    stringResource(R.string.repos_forked_from, parent), style = MaterialTheme.typography.bodySmall, color = colors.primary,
+                    modifier = Modifier.clickable { main.repos(RepoPaths.repo(parent)) },
+                )
+                if (r.canPush && !r.archived) ForkSync(r, parent)
+            }
         }
         r.description?.let { TranslatedText(it, style = MaterialTheme.typography.bodyLarge) }
         r.homepage?.let { site ->
@@ -1034,16 +1036,16 @@ private suspend fun settled(id: String): Boolean {
     return !refused && ReposEdits.delivered(id)
 }
 
-/** "3 commits behind" with a sync button, like the banner on github.com */
 @Composable
 private fun ForkSync(r: Repo, parent: String) {
     val colors = MaterialTheme.colorScheme
-    var behind by remember(r.fullName) { mutableStateOf<Int?>(null) }
+    var divergence by remember(r.fullName) { mutableStateOf<Pair<Int, Int>?>(null) }
     var reload by remember { mutableIntStateOf(0) }
     var synced by remember { mutableIntStateOf(0) }
+    var confirming by rememberSaveable(r.fullName) { mutableStateOf(false) }
     var sending by rememberSaveable(r.fullName) { mutableStateOf<String?>(null) }
     val haptics = LocalHapticFeedback.current
-    LaunchedEffect(r.fullName, reload) { behind = ReposSource.behindParent(r.fullName, parent, r.defaultBranch, refresh = reload > 0) }
+    LaunchedEffect(r.fullName, reload) { divergence = ReposSource.parentDivergence(r.fullName, parent, r.defaultBranch, refresh = reload > 0) }
     LaunchedEffect(sending) {
         val id = sending ?: return@LaunchedEffect
         val done = settled(id)
@@ -1052,33 +1054,38 @@ private fun ForkSync(r: Repo, parent: String) {
             synced++
             Snacks.show(Snack(R.string.repos_synced, listOf(parent)))
             delay(950)
-            behind = 0
+            divergence = 0 to 0
             reload++
         } else haptics.performHapticFeedback(HapticFeedbackType.Reject)
     }
-    val count = behind ?: return
-    if (count == 0 && sending == null) {
-        Text(stringResource(R.string.repos_up_to_date, parent), style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
-        return
-    }
-    Row(
-        Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(colors.secondaryContainer).padding(start = 14.dp, end = 6.dp, top = 6.dp, bottom = 6.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Icon(RepoIcons.Fork, null, Modifier.size(18.dp), tint = colors.onSecondaryContainer)
+    val (ahead, behind) = divergence ?: return
+    Row(Modifier.padding(bottom = 10.dp), verticalAlignment = Alignment.CenterVertically) {
         Text(
-            pluralStringResource(R.plurals.repos_behind, count, count, parent),
-            style = MaterialTheme.typography.bodyMedium, color = colors.onSecondaryContainer,
-            modifier = Modifier.weight(1f).padding(horizontal = 10.dp),
+            stringResource(R.string.repos_divergence, ahead, behind),
+            style = MaterialTheme.typography.bodySmall.copy(fontSize = 13.sp), color = colors.onSurfaceVariant,
         )
-        Button(modifier = Modifier.particleBurst(synced), onClick = {
-            haptics.performHapticFeedback(HapticFeedbackType.ContextClick)
-            sending = ReposActions.syncFork(r.fullName, r.defaultBranch)?.id
-            if (sending == null) { behind = 0; Snacks.show(Snack(R.string.repos_synced, listOf(parent))) }
-        }, enabled = sending == null) {
-            Text(stringResource(if (sending != null) R.string.repos_syncing else R.string.repos_sync_fork))
-        }
+        Icon(
+            Icons.Outlined.Refresh, stringResource(R.string.repos_sync_fork),
+            Modifier.padding(start = 10.dp).particleBurst(synced).size(20.dp).clickable(enabled = sending == null) {
+                haptics.performHapticFeedback(HapticFeedbackType.ContextClick)
+                confirming = true
+            },
+            tint = colors.primary,
+        )
     }
+    if (confirming) AlertDialog(
+        onDismissRequest = { confirming = false },
+        title = { Text(stringResource(R.string.repos_sync_fork)) },
+        text = { Text(stringResource(R.string.repos_sync_confirm_text, parent)) },
+        confirmButton = {
+            TextButton(onClick = {
+                confirming = false
+                sending = ReposActions.syncFork(r.fullName, r.defaultBranch)?.id
+                if (sending == null) { divergence = 0 to 0; Snacks.show(Snack(R.string.repos_synced, listOf(parent))) }
+            }) { Text(stringResource(R.string.repos_sync_confirm)) }
+        },
+        dismissButton = { TextButton(onClick = { confirming = false }) { Text(stringResource(R.string.cancel)) } },
+    )
 }
 
 private fun share(part: Double): String =

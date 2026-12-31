@@ -405,7 +405,10 @@
     <plurals name="repos_behind">
         <item quantity="other">落后 %2$s %1$d 个提交</item>
     </plurals>
+    <string name="repos_divergence">领先%1$d提交　落后%2$d提交</string>
     <string name="repos_sync_fork">同步 Fork</string>
+    <string name="repos_sync_confirm_text">确定要将 %1$s 的更改同步到当前仓库吗？</string>
+    <string name="repos_sync_confirm">确认</string>
     <string name="repos_syncing">正在同步…</string>
     <string name="repos_synced">已与 %1$s 同步</string>
     <string name="repos_up_to_date">已与 %1$s 同步</string>

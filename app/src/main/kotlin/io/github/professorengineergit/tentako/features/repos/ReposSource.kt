@@ -432,13 +432,16 @@ object ReposSource {
         if (demo) now(listOf("mit" to "MIT License", "apache-2.0" to "Apache License 2.0", "gpl-3.0" to "GNU General Public License v3.0"))
         else api.read("/licenses?per_page=100", parse = ReposJson::licenses)
 
-    /** commits the fork is behind its parent on the same branch, null if unknown */
-    suspend fun behindParent(repo: String, parent: String, branch: String, refresh: Boolean): Int? {
-        if (demo) return if (repo.startsWith("you/")) 3 else 0
+    /** (ahead, behind) relative to the parent on the same branch, null if unknown */
+    suspend fun parentDivergence(repo: String, parent: String, branch: String, refresh: Boolean): Pair<Int, Int>? {
+        if (demo) return if (repo.startsWith("you/")) 0 to 3 else 0 to 0
         return runCatching {
             val base = parent.substringBefore('/') + ":" + branch
             api.read("/repos/$repo/compare/${java.net.URLEncoder.encode(base, "UTF-8")}...${java.net.URLEncoder.encode(branch, "UTF-8")}?per_page=1&page=2", refresh) {
-                (GitHubApi.decoder.parseToJsonElement(it) as kotlinx.serialization.json.JsonObject)["behind_by"]?.toString()?.toIntOrNull()
+                val comparison = GitHubApi.decoder.parseToJsonElement(it) as kotlinx.serialization.json.JsonObject
+                val ahead = comparison["ahead_by"]?.toString()?.toIntOrNull()
+                val behind = comparison["behind_by"]?.toString()?.toIntOrNull()
+                if (ahead != null && behind != null) ahead to behind else null
             }.value
         }.getOrNull()
     }

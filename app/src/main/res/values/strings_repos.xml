@@ -413,7 +413,10 @@
         <item quantity="one">%1$d commit behind %2$s</item>
         <item quantity="other">%1$d commits behind %2$s</item>
     </plurals>
+    <string name="repos_divergence">%1$d commits ahead · %2$d commits behind</string>
     <string name="repos_sync_fork">Sync fork</string>
+    <string name="repos_sync_confirm_text">Sync changes from %1$s into this repository?</string>
+    <string name="repos_sync_confirm">Confirm</string>
     <string name="repos_syncing">Syncing…</string>
     <string name="repos_synced">Up to date with %1$s</string>
     <string name="repos_up_to_date">Up to date with %1$s</string>

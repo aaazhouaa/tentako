@@ -405,7 +405,10 @@
     <plurals name="repos_behind">
         <item quantity="other">%1$d commit đằng sau %2$s</item>
     </plurals>
+    <string name="repos_divergence">Đi trước %1$d commit · Đi sau %2$d commit</string>
     <string name="repos_sync_fork">Đồng bộ hóa fork</string>
+    <string name="repos_sync_confirm_text">Đồng bộ các thay đổi từ %1$s vào kho lưu trữ này?</string>
+    <string name="repos_sync_confirm">Xác nhận</string>
     <string name="repos_syncing">Đang đồng bộ hóa…</string>
     <string name="repos_synced">Cập nhật với %1$s</string>
     <string name="repos_up_to_date">Cập nhật với %1$s</string>
