@@ -83,8 +83,21 @@ object Translators {
     }
 
     /** the name the reader knows a language by, the same one Offline Translator shows */
-    fun languageName(code: String, locale: Locale): String =
-        Locale.forLanguageTag(code).getDisplayLanguage(locale).ifEmpty { code }.replaceFirstChar { it.titlecase(locale) }
+    fun languageName(code: String, locale: Locale): String {
+        val tag = code.takeIf { it in languages } ?: codeOf(code) ?: code
+        return Locale.forLanguageTag(tag).getDisplayLanguage(locale).ifEmpty { code }.replaceFirstChar { it.titlecase(locale) }
+    }
+
+    /** Offline Translator names a language by its display name ("Japanese"), not by its code */
+    private fun codeOf(name: String): String? {
+        val wanted = name.trim()
+        if (wanted.isEmpty()) return null
+        return languages.firstOrNull { code ->
+            val tag = Locale.forLanguageTag(code)
+            tag.getDisplayLanguage(Locale.ENGLISH).equals(wanted, ignoreCase = true) ||
+                tag.getDisplayLanguage(Locale.getDefault()).equals(wanted, ignoreCase = true)
+        }
+    }
 
     /** false when the app is gone */
     fun open(context: Context, translator: Translator, text: String): Boolean = try {
@@ -115,12 +128,21 @@ object Translators {
     /** one text per entry, in the same order */
     suspend fun translate(texts: List<String>, from: String?, to: String): List<String> {
         if (texts.isEmpty()) return texts
-        return connected { service ->
-            chunks(texts).flatMap { chunk ->
-                val lines = service.ask(chunk.joinToString("\n"), from, to).split('\n')
-                // a translator that joins or splits lines gets them one at a time
-                if (lines.size == chunk.size) lines else chunk.map { service.ask(it, from, to).replace('\n', ' ') }
+        try {
+            return connected { service ->
+                chunks(texts).flatMap { chunk ->
+                    val lines = service.ask(chunk.joinToString("\n"), from, to).split('\n')
+                    // a translator that joins or splits lines gets them one at a time
+                    if (lines.size == chunk.size) lines else chunk.map { service.ask(it, from, to).replace('\n', ' ') }
+                }
             }
+        } catch (e: TranslationFailed) {
+            // the missing language is the source we detected, the service only knows its display name
+            if (e.reason == TranslationFailed.Reason.NOT_LOADED) {
+                val code = from ?: e.language?.let(::codeOf)
+                if (code != null && code != e.language) throw TranslationFailed(e.reason, code, e.why)
+            }
+            throw e
         }
     }
 

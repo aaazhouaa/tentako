@@ -42,4 +42,11 @@ class TranslatorsTest {
         assertEquals(R.string.translate_download, snack.action)
         assertNotNull(snack.onAction)
     }
+
+    @Test fun namesTheLanguageInTheReadersLanguage() {
+        assertEquals("日语", Translators.languageName("ja", java.util.Locale.SIMPLIFIED_CHINESE))
+        // the service reports the display name instead of the code
+        assertEquals("日语", Translators.languageName("Japanese", java.util.Locale.SIMPLIFIED_CHINESE))
+        assertEquals("German", Translators.languageName("German", java.util.Locale.ENGLISH))
+    }
 }
