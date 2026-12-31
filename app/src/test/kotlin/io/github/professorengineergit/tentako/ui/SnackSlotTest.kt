@@ -20,6 +20,7 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import kotlin.math.abs
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -48,17 +49,21 @@ class SnackSlotTest {
     private fun message() = compose.onNodeWithText("news").getBoundsInRoot()
     private fun page(tag: String) = compose.onNodeWithTag(tag).getBoundsInRoot()
 
-    @Test fun sitsAboveTheBarOfTheScreen() {
+    @Test fun sitsInTheMiddleOfTheScreen() {
         page()
-        assertTrue(message().bottom <= page("bar").top)
-        assertTrue(message().top > page("page").bottom / 2)
+        val whole = page("page")
+        val msg = message()
+        assertTrue(abs(((whole.top + whole.bottom) / 2 - (msg.top + msg.bottom) / 2).value) < 2f)
+        assertTrue(abs(((whole.left + whole.right) / 2 - (msg.left + msg.right) / 2).value) < 2f)
     }
 
-    @Test fun staysAtTheBottomWhenTheScreenGoes() {
+    @Test fun staysInTheMiddleWhenTheBarGoes() {
         page()
         compose.runOnIdle { bar = false }
         compose.waitForIdle()
-        assertTrue(message().top > page("page").bottom / 2)
+        val whole = page("page")
+        val msg = message()
+        assertTrue(abs(((whole.top + whole.bottom) / 2 - (msg.top + msg.bottom) / 2).value) < 2f)
         assertEquals(0, bottomBars.size)
     }
 }

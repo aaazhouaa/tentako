@@ -7,6 +7,7 @@ import android.text.format.DateUtils
 import androidx.annotation.AnyRes
 import androidx.annotation.StringRes
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -125,9 +126,24 @@ fun SwipeSnackbarHost(state: androidx.compose.material3.SnackbarHostState, modif
         androidx.compose.runtime.LaunchedEffect(swipe.currentValue) {
             if (swipe.currentValue != androidx.compose.material3.SwipeToDismissBoxValue.Settled) data.dismiss()
         }
-        androidx.compose.material3.SwipeToDismissBox(swipe, backgroundContent = {}) { androidx.compose.material3.Snackbar(
-            data, containerColor = floatingSurface(), contentColor = androidx.compose.material3.contentColorFor(floatingSurface()), actionColor = floatingAction(),
-        ) }
+        androidx.compose.material3.SwipeToDismissBox(swipe, backgroundContent = {}) { SnackCard(data) }
+    }
+}
+
+/** as big as its text, with a see-through background */
+@Composable
+private fun SnackCard(data: androidx.compose.material3.SnackbarData) {
+    val bg = floatingSurface()
+    Surface(color = bg.copy(alpha = 0.69f), contentColor = androidx.compose.material3.contentColorFor(bg), shape = RoundedCornerShape(percent = 50)) {
+        Row(Modifier.padding(10.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            Text(data.visuals.message, Modifier.weight(1f, fill = false), style = MaterialTheme.typography.bodyMedium)
+            data.visuals.actionLabel?.let { label ->
+                Text(
+                    label, Modifier.clickable { data.performAction() }.padding(4.dp),
+                    color = floatingAction(), style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Medium,
+                )
+            }
+        }
     }
 }
 

@@ -229,13 +229,12 @@ private fun AppContent(main: MainViewModel, session: Session.Kind, identity: Str
     }
 }
 
-/** one place for messages, always at the bottom: above the bar of the screen or the keyboard */
+/** one place for messages, in the middle of the screen */
 @Composable
 internal fun SnackSlot(snackbar: SnackbarHostState) {
-    val density = LocalDensity.current
-    // the bars reach down behind the system bar
-    val bar = with(density) { ((bottomBars.values.maxOrNull() ?: 0) - WindowInsets.safeDrawing.getBottom(density)).coerceAtLeast(0).toDp() }
-    Box(Modifier.fillMaxSize().safeDrawingPadding().padding(bottom = bar), contentAlignment = Alignment.BottomCenter) { SwipeSnackbarHost(snackbar) }
+    Box(Modifier.fillMaxSize().safeDrawingPadding(), contentAlignment = Alignment.Center) {
+        SwipeSnackbarHost(snackbar, Modifier.padding(horizontal = 24.dp))
+    }
 }
 
 /** created once, shared by all layouts */
