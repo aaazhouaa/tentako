@@ -56,6 +56,13 @@ class MarkdownPiecesTest {
         )
     }
 
+    @Test fun aPreInInlineCodeDoesNotHideTheRest() {
+        assertEquals(
+            listOf("Use {0} here.", "This line is still translated."),
+            texts("Use `<pre>` here.\n\nThis line is still translated.", breaks = false),
+        )
+    }
+
     @Test fun theNameOnTopOfAReadmeStays() {
         assertEquals(listOf("A pen", "Install"), texts("# Ink\n\nA pen\n\n# Install", breaks = false))
         assertEquals(listOf("Question"), texts("# Question"))

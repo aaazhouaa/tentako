@@ -173,9 +173,13 @@ object Translations {
 fun translationKey(text: String): Translations.Key =
     Translations.Key(text, Translators.target(LocalSettings.current.translateInto, LocalConfiguration.current.locales[0]))
 
-/** a title that is translated together with the text below it */
+/** a title that is translated together with the text below it, or on its own by the ball */
 @Composable
-fun translatedTitle(title: String): String = if (!LocalSettings.current.translate) title else Translations.title(translationKey(title)) ?: title
+fun translatedTitle(title: String): String {
+    if (!LocalSettings.current.translate) return title
+    val key = translationKey(title)
+    return Translations.title(key) ?: Translations.of(key) ?: title
+}
 
 /** a text the floating ball translates; a [title] is translated together with it */
 @Composable

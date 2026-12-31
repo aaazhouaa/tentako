@@ -1,6 +1,6 @@
 package io.github.professorengineergit.tentako.features.repos
 
-import io.github.professorengineergit.tentako.features.people.markdown.Emoji
+import io.github.professorengineergit.tentako.features.translate.TranslatedText
 import io.github.professorengineergit.tentako.ui.threadTitle
 import io.github.professorengineergit.tentako.features.issues.IssueActions
 import kotlinx.coroutines.launch
@@ -385,7 +385,7 @@ private fun SearchCommitRow(hit: SearchHit.Commit, onClick: () -> Unit) {
         Spacer(Modifier.width(14.dp))
         Column(Modifier.weight(1f)) {
             Text(hit.repo, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            Text(Emoji.replace(c.title), style = MaterialTheme.typography.bodyLarge, maxLines = 2, overflow = TextOverflow.Ellipsis)
+            TranslatedText(c.title, style = MaterialTheme.typography.bodyLarge, maxLines = 2, overflow = TextOverflow.Ellipsis)
             if (largeText()) ShortSha(c.sha)
             NameAndDate(c.authorLogin ?: c.authorName, timeText(c.date))
         }

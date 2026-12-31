@@ -120,15 +120,19 @@ internal class MarkdownPieces private constructor(private val parts: List<Part>)
                 !underline.matches(next) && !definition.matches(next) && openEnd(next) == null
 
         /** what ends the comment, tag or code that starts in this line and doesn't end in it */
+        private val codeSpan = Regex("""(`+)(?!`).*?(?<!`)\1(?!`)""")
+
         private fun openEnd(line: String): String? {
-            val comment = line.lastIndexOf("<!--")
-            if (comment >= 0 && line.indexOf("-->", comment) < 0) return "-->"
+            // `<pre>` written in inline code is text, not a block
+            val text = codeSpan.replace(line, "")
+            val comment = text.lastIndexOf("<!--")
+            if (comment >= 0 && text.indexOf("-->", comment) < 0) return "-->"
             for (tag in listOf("pre", "svg", "style", "script")) {
-                val at = line.lastIndexOf("<$tag", ignoreCase = true)
-                if (at >= 0 && line.indexOf("</$tag", at, ignoreCase = true) < 0) return "</$tag"
+                val at = text.lastIndexOf("<$tag", ignoreCase = true)
+                if (at >= 0 && text.indexOf("</$tag", at, ignoreCase = true) < 0) return "</$tag"
             }
-            val tag = line.lastIndexOf('<')
-            return if (tag >= 0 && line.getOrNull(tag + 1)?.isLetter() == true && line.indexOf('>', tag) < 0 && unclosedTag.containsMatchIn(line.substring(tag))) ">" else null
+            val tag = text.lastIndexOf('<')
+            return if (tag >= 0 && text.getOrNull(tag + 1)?.isLetter() == true && text.indexOf('>', tag) < 0 && unclosedTag.containsMatchIn(text.substring(tag))) ">" else null
         }
 
         private val unclosedTag = Regex("""^<[a-zA-Z][\w-]*(?:\s+[\w-]+=.*)?\s*$""")

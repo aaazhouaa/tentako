@@ -1,6 +1,7 @@
 package io.github.professorengineergit.tentako.features.repos
 
 import io.github.professorengineergit.tentako.features.people.markdown.Emoji
+import io.github.professorengineergit.tentako.features.translate.TranslatedText
 import io.github.professorengineergit.tentako.ui.oneLine
 import io.github.professorengineergit.tentako.features.people.Collapsible
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -121,7 +122,7 @@ fun CommitsScreen(repo: String, ref: String, path: String, main: MainViewModel) 
                 Avatar(c.authorLogin ?: c.authorName, c.authorAvatar, 28.dp, profile = c.authorLogin != null)
                 Spacer(Modifier.width(14.dp))
                 Column(Modifier.weight(1f)) {
-                    Text(Emoji.replace(c.title), style = MaterialTheme.typography.bodyLarge, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                    TranslatedText(c.title, style = MaterialTheme.typography.bodyLarge, maxLines = 2, overflow = TextOverflow.Ellipsis)
                     if (largeText()) ShortSha(c.sha)
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         NameAndDate(c.authorLogin ?: c.authorName, timeText(c.date), Modifier.weight(1f, fill = false))

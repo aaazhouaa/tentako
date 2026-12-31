@@ -8,6 +8,8 @@ import androidx.compose.material.icons.outlined.CheckCircle
 import androidx.compose.material.icons.Icons
 import io.github.professorengineergit.tentako.features.people.markdown.Emoji
 import io.github.professorengineergit.tentako.features.people.DiscussionSummary
+import io.github.professorengineergit.tentako.features.translate.TranslateOnBall
+import io.github.professorengineergit.tentako.features.translate.translatedTitle
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -176,7 +178,8 @@ fun ThreadRow(
                 if (pinned) Icon(IssueIcons.Pin, stringResource(R.string.issues_pinned), Modifier.size(mark), tint = quiet)
                 if (locked) Icon(IssueIcons.Lock, stringResource(R.string.issues_locked), Modifier.size(mark), tint = quiet)
             }
-            Text(threadTitle(title), style = if (compact) MaterialTheme.typography.bodyMedium else MaterialTheme.typography.bodyLarge, maxLines = 2, overflow = TextOverflow.Ellipsis)
+            TranslateOnBall(title)
+            Text(threadTitle(translatedTitle(title)), style = if (compact) MaterialTheme.typography.bodyMedium else MaterialTheme.typography.bodyLarge, maxLines = 2, overflow = TextOverflow.Ellipsis)
             if (labels.isNotEmpty() && !compact) FlowRow(
                 horizontalArrangement = Arrangement.spacedBy(4.dp), verticalArrangement = Arrangement.spacedBy(4.dp), maxLines = 2,
             ) { labels.forEach { (name, color) -> LabelChip(name, color) } }
@@ -205,7 +208,8 @@ fun DiscussionRow(d: DiscussionSummary, repository: String?, onOpen: () -> Unit)
         else Icon(TentakoIcons.Discussion, null, Modifier.padding(top = 2.dp).size(20.dp), tint = quiet)
         Column(Modifier.weight(1f).padding(start = 12.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
             RepoLabel(repository.orEmpty(), d.number, MaterialTheme.typography.labelMedium, quiet)
-            Text(threadTitle(d.title), style = if (compact) MaterialTheme.typography.bodyMedium else MaterialTheme.typography.bodyLarge, maxLines = 2, overflow = TextOverflow.Ellipsis)
+            TranslateOnBall(d.title)
+            Text(threadTitle(translatedTitle(d.title)), style = if (compact) MaterialTheme.typography.bodyMedium else MaterialTheme.typography.bodyLarge, maxLines = 2, overflow = TextOverflow.Ellipsis)
             if (d.labels.isNotEmpty() && !compact) FlowRow(
                 horizontalArrangement = Arrangement.spacedBy(4.dp), verticalArrangement = Arrangement.spacedBy(4.dp), maxLines = 2,
             ) { d.labels.forEach { (name, color) -> LabelChip(name, color) } }
