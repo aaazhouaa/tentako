@@ -11,7 +11,7 @@ import io.github.professorengineergit.tentako.ui.timeText
 import io.github.professorengineergit.tentako.features.people.ownName
 import io.github.professorengineergit.tentako.ui.LocalCoveredEnd
 import io.github.professorengineergit.tentako.ui.ToTop
-import io.github.professorengineergit.tentako.features.people.markdown.Emoji
+import io.github.professorengineergit.tentako.features.translate.TranslatedText
 import io.github.professorengineergit.tentako.ui.listEnd
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalContext
@@ -355,7 +355,7 @@ private fun RepoRowContent(repo: RepoSummary, pinned: Boolean, owner: String?, i
         }
         Column(Modifier.padding(start = if (withAvatar) 46.dp else 0.dp)) {
             repo.description?.let {
-                Text(Emoji.replace(it), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                TranslatedText(it, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 2, overflow = TextOverflow.Ellipsis)
             }
             FactRow(Modifier.padding(top = 4.dp)) {
                 if (repo.stars >= 0) {

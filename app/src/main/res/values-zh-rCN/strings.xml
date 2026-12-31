@@ -404,9 +404,9 @@
     <string name="snooze_news_text">移出收件箱，但不算完成</string>
     <string name="snooze_back_news">有新动态时返回</string>
     <string name="snack_snoozed_news">已收起，有新动态时返回</string>
-    <string name="settings_header_translate">翻译</string>
+    <string name="settings_header_translate">悬浮球翻译</string>
     <string name="set_translate">翻译文本</string>
-    <string name="set_translate_summary">默认关闭。为其他语言的议题、评论、讨论、发行版和 README 添加翻译按钮</string>
+    <string name="set_translate_summary">默认开启。在屏幕左下角显示悬浮球，点击后把当前页面的文本翻译成你的语言</string>
     <string name="set_translate_with">翻译应用</string>
     <string name="set_translate_into">目标语言</string>
     <string name="set_translate_into_app">应用语言</string>
@@ -416,6 +416,7 @@
     <string name="translate_get">获取 Offline Translator</string>
     <string name="translate_get_text">免费开源，直接在 Tentako 中翻译</string>
     <string name="translate_no_app">此手机上没有翻译应用</string>
+    <string name="translate_ball_offline">一键翻译需要 Offline Translator</string>
     <string name="translate_no_language">无法识别语言</string>
     <string name="translate_not_loaded">请先在 Offline Translator 中下载%1$s</string>
     <string name="translate_same">已经是你的语言</string>

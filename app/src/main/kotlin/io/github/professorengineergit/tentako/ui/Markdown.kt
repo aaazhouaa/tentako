@@ -2,7 +2,7 @@ package io.github.professorengineergit.tentako.ui
 
 import io.github.professorengineergit.tentako.features.translate.translationKey
 import io.github.professorengineergit.tentako.features.translate.Translations
-import io.github.professorengineergit.tentako.features.translate.TranslateLine
+import io.github.professorengineergit.tentako.features.translate.TranslateOnBall
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.material3.Checkbox
 import com.mikepenz.markdown.compose.elements.MarkdownCheckBox
@@ -212,13 +212,8 @@ fun MarkdownText(
     if (!translate || !LocalSettings.current.translate) return MarkdownBody(markdown, modifier, repository, ticks)
     val breaks = LocalBreaks.current
     val translated = Translations.of(translationKey(markdown))
-    // nobody scrolls through a whole README to find the button
-    val above = !breaks || isLong(markdown)
-    Column(modifier) {
-        if (above) TranslateLine(markdown, title, breaks)
-        MarkdownBody(translated ?: markdown, Modifier, repository, ticks.takeIf { translated == null })
-        if (!above) TranslateLine(markdown, title, breaks)
-    }
+    TranslateOnBall(markdown, title, breaks)
+    MarkdownBody(translated ?: markdown, modifier, repository, ticks.takeIf { translated == null })
 }
 
 @Composable

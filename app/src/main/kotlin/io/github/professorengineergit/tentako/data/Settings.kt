@@ -56,8 +56,8 @@ data class Settings(
     val toTop: Boolean = true,
     /** off by default */
     val copilot: Boolean = false,
-    /** a button to translate below texts, off by default */
-    val translate: Boolean = false,
+    /** the floating ball that translates the page, on by default */
+    val translate: Boolean = true,
     /** package name, empty = Offline Translator, or ask */
     val translateWith: String = "",
     /** two letters, empty = language of the app */

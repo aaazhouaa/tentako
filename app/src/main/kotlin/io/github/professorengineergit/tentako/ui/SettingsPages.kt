@@ -78,7 +78,7 @@ import io.github.professorengineergit.tentako.data.snapTextScale
 import kotlin.math.roundToInt
 
 @Composable
-private fun settingsState(): Pair<Settings, ((Settings) -> Settings) -> Unit> {
+internal fun settingsState(): Pair<Settings, ((Settings) -> Settings) -> Unit> {
     val settings by AppGraph.settings.state.collectAsStateWithLifecycle()
     return settings to AppGraph.settings::update
 }
@@ -339,7 +339,6 @@ internal fun ReadingPage() {
             ToggleRow(stringResource(R.string.set_to_top), stringResource(R.string.set_to_top_summary), s.toTop) { v -> set { it.copy(toTop = v) } }
         }
     }
-    TranslateSettings(s, set)
     SettingsGroup(title = stringResource(R.string.header_links)) {
         row("linksInApp") {
             ToggleRow(stringResource(R.string.set_links_in_app), stringResource(R.string.set_links_in_app_summary), s.linksInApp) { v -> set { it.copy(linksInApp = v) } }
@@ -363,7 +362,7 @@ internal fun ReadingPage() {
 }
 
 @Composable
-private fun TranslateSettings(s: Settings, set: ((Settings) -> Settings) -> Unit) {
+internal fun TranslateSettings(s: Settings, set: ((Settings) -> Settings) -> Unit) {
     val context = LocalContext.current
     // read again on the way back from the store
     var resumed by remember { mutableIntStateOf(0) }

@@ -4,7 +4,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.foundation.text.selection.SelectionContainer
 import io.github.professorengineergit.tentako.features.translate.translatedTitle
-import io.github.professorengineergit.tentako.features.translate.TranslateLine
+import io.github.professorengineergit.tentako.features.translate.TranslateOnBall
 import io.github.professorengineergit.tentako.features.issues.placed
 import io.github.professorengineergit.tentako.features.issues.FieldEdit
 import androidx.compose.ui.text.input.TextFieldValue
@@ -543,7 +543,7 @@ private fun Opening(state: DetailState, thread: Thread, model: DetailViewModel, 
         val ticks = rememberTicks(thread.repository, thread.number, null, thread.author, thread.written)
         if (thread.body.isBlank()) {
             Text(stringResource(R.string.no_description), color = MaterialTheme.colorScheme.onSurfaceVariant)
-            if (LocalSettings.current.translate) TranslateLine(thread.title, thread.title, breaks = true)
+            TranslateOnBall(thread.title, thread.title)
         }
         else if (thread.isPullRequest) {
             // merge state and reviews come below, don't bury them

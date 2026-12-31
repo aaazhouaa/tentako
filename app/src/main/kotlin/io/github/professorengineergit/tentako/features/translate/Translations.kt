@@ -2,6 +2,16 @@ package io.github.professorengineergit.tentako.features.translate
 
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.material3.LocalTextStyle
+import androidx.compose.material3.Surface
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.mutableStateOf
@@ -14,13 +24,8 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -28,7 +33,6 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateMapOf
-import androidx.compose.runtime.produceState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalConfiguration
@@ -37,6 +41,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import io.github.professorengineergit.tentako.R
 import io.github.professorengineergit.tentako.data.AppGraph
+import io.github.professorengineergit.tentako.features.people.markdown.Emoji
 import io.github.professorengineergit.tentako.ui.LocalSettings
 import io.github.professorengineergit.tentako.ui.Snack
 import io.github.professorengineergit.tentako.ui.Snacks
@@ -63,6 +68,14 @@ object Translations {
     /** a comment that scrolls back in must not jump */
     internal val foreign = android.util.LruCache<Key, Boolean>(500)
 
+    /** the floating ball: true while the page is shown translated */
+    var bulk by mutableStateOf(false)
+        private set
+    private var tick by mutableIntStateOf(0)
+
+    /** changes with every tap of the ball, the texts on the page follow it */
+    val ballTick: Int get() = tick
+
     fun of(key: Key): String? = shown[key]
     fun title(key: Key): String? = titles[key]
     fun busy(key: Key): Boolean = key in working
@@ -71,6 +84,27 @@ object Translations {
         working.remove(key)?.cancel()
         shown -= key
         if (title != null) titles -= Key(title, key.into)
+    }
+
+    /** another tap of the ball puts the originals back everywhere, also on pages that are not open right now */
+    fun toggleBulk() {
+        bulk = !bulk
+        if (!bulk) {
+            working.values.forEach { it.cancel() }
+            working.clear()
+            shown.clear()
+            titles.clear()
+        }
+        tick++
+    }
+
+    /** true when the text is in another language than the reader's: only then is there anything to translate */
+    suspend fun isForeign(key: Key, text: String, breaks: Boolean): Boolean {
+        foreign[key]?.let { return it }
+        val words = withContext(Dispatchers.Default) { MarkdownPieces.of(text, breaks).texts }
+        val value = words.isNotEmpty() && Translators.languageOf(words.joinToString("\n")) != key.into
+        foreign.put(key, value)
+        return value
     }
 
     private fun show(key: Key, entry: Entry) {
@@ -134,45 +168,62 @@ fun translationKey(text: String): Translations.Key =
 @Composable
 fun translatedTitle(title: String): String = if (!LocalSettings.current.translate) title else Translations.title(translationKey(title)) ?: title
 
-/** "Translate", later "Show original". Not there when the text is in the reader's language already */
+/** a text the floating ball translates; a [title] is translated together with it */
 @Composable
-fun TranslateLine(text: String, title: String?, breaks: Boolean, modifier: Modifier = Modifier) {
+fun TranslateOnBall(text: String, title: String? = null, breaks: Boolean = true) {
+    if (!LocalSettings.current.translate) return
     val key = translationKey(text)
-    val foreign by produceState(Translations.foreign[key] ?: false, key) {
-        if (Translations.foreign[key] != null) return@produceState
-        val words = withContext(Dispatchers.Default) { MarkdownPieces.of(text, breaks).texts }
-        value = words.isNotEmpty() && Translators.languageOf(words.joinToString("\n")) != key.into
-        Translations.foreign.put(key, value)
+    val ball = Translations.ballTick
+    LaunchedEffect(ball, key) {
+        if (ball == 0 || !Translations.isForeign(key, text, breaks)) return@LaunchedEffect
+        if (Translations.bulk) {
+            if (Translations.of(key) == null && Translations.title(key) == null && !Translations.busy(key)) Translations.translate(key, title, breaks)
+        } else if (Translations.of(key) != null || Translations.busy(key)) {
+            Translations.original(key, title)
+        }
     }
-    if (!foreign) return
+}
+
+/** a plain text the floating ball translates in place, in the style of the place it stands in */
+@Composable
+fun TranslatedText(
+    text: String, modifier: Modifier = Modifier, style: TextStyle = LocalTextStyle.current, color: Color = Color.Unspecified,
+    maxLines: Int = Int.MAX_VALUE, overflow: TextOverflow = TextOverflow.Clip,
+) {
+    val on = LocalSettings.current.translate
+    val key = translationKey(text)
+    // a description translated together with the README arrives as its title
+    val shown = if (on) Translations.title(key) ?: Translations.of(key) else null
+    if (on) TranslateOnBall(text)
+    Text(Emoji.replace(shown ?: text), modifier, color = color, style = style, maxLines = maxLines, overflow = overflow)
+}
+
+/** the ball in the lower left corner: one tap translates the texts on the page, another shows the originals again */
+@Composable
+fun TranslateBall() {
+    val settings = LocalSettings.current
+    if (!settings.translate) return
     val context = LocalContext.current
-    val setting = LocalSettings.current.translateWith
-    val translated = Translations.of(key) != null
-    val busy = Translations.busy(key)
-    var asking by remember { mutableStateOf(false) }
-    fun start(app: Translator) {
-        if (app.inPlace) Translations.translate(key, title, breaks)
-        else if (!Translators.open(context, app, listOfNotNull(title.takeIf { it != text }, text).joinToString("\n\n"))) Snacks.show(Snack(R.string.translate_not_opened, listOf(app.label)))
-    }
-    if (asking) TranslatorDialog({ asking = false }) { app ->
-        asking = false
-        AppGraph.settings.update { it.copy(translateWith = app.packageName) }
-        start(app)
-    }
-    Row(modifier.offset(x = (-12).dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-        TextButton(
+    val links = LocalUriHandler.current
+    val on = Translations.bulk
+    Box(Modifier.fillMaxSize().navigationBarsPadding().padding(start = 12.dp, bottom = 12.dp), contentAlignment = Alignment.BottomStart) {
+        Surface(
             onClick = {
-                if (translated || busy) return@TextButton Translations.original(key, title)
-                Translators.choose(Translators.installed(context), setting)?.let(::start) ?: run { asking = true }
+                if (on) return@Surface Translations.toggleBulk()
+                val apps = Translators.installed(context)
+                if (apps.any { it.inPlace }) Translations.toggleBulk()
+                else if (apps.isEmpty()) Snacks.show(Snack(R.string.translate_no_app))
+                else Snacks.show(Snack(R.string.translate_ball_offline, action = R.string.translate_get) { links.openUri(Translators.OFFLINE_PAGE) })
             },
-            modifier = Modifier.heightIn(min = 48.dp),
-            contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 12.dp),
+            shape = CircleShape,
+            color = if (on) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceContainerHigh,
+            contentColor = if (on) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurfaceVariant,
+            shadowElevation = 4.dp,
+            modifier = Modifier.size(48.dp),
         ) {
-            if (busy) CircularProgressIndicator(Modifier.size(16.dp), strokeWidth = 2.dp) else Icon(TentakoIcons.Translate, null, Modifier.size(18.dp))
-            Text(
-                stringResource(when { busy -> R.string.translate_busy; translated -> R.string.translate_original; else -> R.string.translate_action }),
-                Modifier.padding(start = 8.dp), style = MaterialTheme.typography.labelLarge,
-            )
+            Box(contentAlignment = Alignment.Center) {
+                Icon(TentakoIcons.Translate, stringResource(if (on) R.string.translate_original else R.string.translate_action), Modifier.size(22.dp))
+            }
         }
     }
 }

@@ -3,6 +3,7 @@ package io.github.professorengineergit.tentako.ui
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import io.github.professorengineergit.tentako.data.WinterEffect
 import io.github.professorengineergit.tentako.features.repos.ListHintDialog
+import io.github.professorengineergit.tentako.features.translate.TranslateBall
 import io.github.professorengineergit.tentako.features.repos.StarsSource
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.repeatOnLifecycle
@@ -343,6 +344,7 @@ private fun MainFrame(main: MainViewModel, snackbar: SnackbarHostState) {
                         Screens(main, models, room.takeIf { twoPane }, tabs.map { it.id })
                     }
                     SnackSlot(snackbar)
+                    TranslateBall()
                 }
             }
         }

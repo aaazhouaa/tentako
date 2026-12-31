@@ -424,9 +424,9 @@
     <string name="snooze_news_text">Out of the way, but not done</string>
     <string name="snooze_back_news">Back on new activity</string>
     <string name="snack_snoozed_news">Snoozed until something new happens</string>
-    <string name="settings_header_translate">Translation</string>
+    <string name="settings_header_translate">Floating translation</string>
     <string name="set_translate">Translate texts</string>
-    <string name="set_translate_summary">Off by default. Adds a button to issues, comments, discussions, releases and READMEs that are in another language</string>
+    <string name="set_translate_summary">On by default. Shows a floating button in the lower left corner that translates the texts on the page into your language</string>
     <string name="set_translate_with">Translate with</string>
     <string name="set_translate_into">Translate into</string>
     <string name="set_translate_into_app">Language of the app</string>
@@ -436,6 +436,7 @@
     <string name="translate_get">Get Offline Translator</string>
     <string name="translate_get_text">Free and open source, translates right in Tentako</string>
     <string name="translate_no_app">There is no translator app on this phone</string>
+    <string name="translate_ball_offline">One-tap translation needs Offline Translator</string>
     <string name="translate_no_language">Could not tell which language this is</string>
     <string name="translate_not_loaded">Download %1$s in Offline Translator first</string>
     <string name="translate_same">This is in your language already</string>

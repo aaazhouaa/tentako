@@ -233,6 +233,8 @@ private fun Categories(selected: Page?, open: (Page, String?) -> Unit, main: Mai
         }
     }
     var badge = 0
+    val (s, set) = settingsState()
+    TranslateSettings(s, set)
     GROUPS.forEachIndexed { section, (heading, entries) ->
         val start = badge
         badge += entries.size

@@ -1,7 +1,7 @@
 package io.github.professorengineergit.tentako.features.repos
 
 import io.github.professorengineergit.tentako.ui.fadingEdges
-import io.github.professorengineergit.tentako.features.translate.translatedTitle
+import io.github.professorengineergit.tentako.features.translate.TranslatedText
 import androidx.compose.ui.platform.LocalWindowInfo
 import io.github.professorengineergit.tentako.ui.TentakoLoader
 import androidx.compose.runtime.key
@@ -25,7 +25,6 @@ import androidx.compose.material3.LocalContentColor
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.withStyle
-import io.github.professorengineergit.tentako.features.people.markdown.Emoji
 import io.github.professorengineergit.tentako.ui.LocalCoveredEnd
 import io.github.professorengineergit.tentako.ui.underBars
 import androidx.compose.foundation.layout.Box
@@ -420,7 +419,7 @@ private fun RepoHeader(
             )
             if (r.canPush && !r.archived) ForkSync(r, parent)
         }
-        r.description?.let { Text(Emoji.replace(translatedTitle(it)), style = MaterialTheme.typography.bodyLarge) }
+        r.description?.let { TranslatedText(it, style = MaterialTheme.typography.bodyLarge) }
         r.homepage?.let { site ->
             Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.clickable { main.openLink(if (site.startsWith("http")) site else "https://$site") }.padding(vertical = 4.dp)) {
                 Icon(RepoIcons.Link, null, Modifier.size(16.dp), tint = colors.primary)

@@ -17,7 +17,7 @@ import io.github.professorengineergit.tentako.features.repos.compactCount
 import androidx.compose.foundation.layout.size
 import io.github.professorengineergit.tentako.features.repos.rememberStarred
 import io.github.professorengineergit.tentako.features.repos.ReposActions
-import io.github.professorengineergit.tentako.features.people.markdown.Emoji
+import io.github.professorengineergit.tentako.features.translate.TranslatedText
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.Icon
 import io.github.professorengineergit.tentako.ui.listEnd
@@ -406,7 +406,7 @@ private fun RepoCard(repo: String, card: RepoSummary?, main: MainViewModel, onOp
             Column(Modifier.weight(1f).padding(top = 8.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
                 Text(ownName(repo, null), style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 card?.description?.let {
-                    Text(Emoji.replace(it), style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                    TranslatedText(it, style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant, maxLines = 2, overflow = TextOverflow.Ellipsis)
                 }
                 if (card != null) RepoMeta(card.language, card.languageColor, if (starred == null) card.stars else -1, card.forks, null)
             }
