@@ -92,11 +92,24 @@ object Translations {
 
     /** the prompt sent the reader to the translator app: try the page again once they are back */
     private var awaitingReturn = false
+    private var translatorOpenedAt = 0L
 
     fun retryWhenBack() {
         if (!awaitingReturn) return
         awaitingReturn = false
         if (bulk) tick++
+    }
+
+    /** brings the translator app up when its service could not be woken; the page translates again once the reader is back */
+    private fun startTranslator(): Boolean {
+        if (awaitingReturn) return true
+        val now = android.os.SystemClock.elapsedRealtime()
+        // one try at a time: coming back and failing again must not bounce between the two apps
+        if (now - translatorOpenedAt < 15_000L) return false
+        if (!Translators.openOffline(AppGraph.context)) return false
+        translatorOpenedAt = now
+        awaitingReturn = true
+        return true
     }
 
     /** another tap of the ball puts the originals back everywhere, also on pages that are not open right now */
@@ -136,6 +149,7 @@ object Translations {
             } catch (e: CancellationException) {
                 throw e
             } catch (e: TranslationFailed) {
+                if (e.reason == TranslationFailed.Reason.UNREACHABLE && startTranslator()) return@launch
                 Snacks.show(message(e))
             } catch (_: Exception) {
                 Snacks.show(Snack(R.string.translate_failed))

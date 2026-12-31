@@ -67,9 +67,10 @@ object Translators {
     /** null = ask. Only the one that works on the phone itself is taken without asking, the others may send the text away */
     fun choose(installed: List<Translator>, setting: String): Translator? = installed.firstOrNull { it.packageName == setting } ?: installed.firstOrNull { it.inPlace }
 
-    fun openOffline(context: Context) {
-        val intent = context.packageManager.getLaunchIntentForPackage(OFFLINE) ?: return
-        runCatching { context.startActivity(intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
+    /** true when the translator app could be opened */
+    fun openOffline(context: Context): Boolean {
+        val intent = context.packageManager.getLaunchIntentForPackage(OFFLINE) ?: return false
+        return runCatching { context.startActivity(intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }.isSuccess
     }
 
     /** Offline Translator's list of languages, where a missing one can be downloaded */
@@ -173,13 +174,13 @@ object Translators {
             override fun onNullBinding(name: ComponentName) { binder.completeExceptionally(failed) }
         }
         try {
-            // an explicit component also wakes the app while Android still keeps it stopped
             val explicit = Intent("$OFFLINE.ITranslationService").setComponent(ComponentName(OFFLINE, "$OFFLINE.AidlTranslationService"))
             val implicit = Intent("$OFFLINE.ITranslationService").setPackage(OFFLINE)
+            // some ROMs refuse to wake another app just for a binding, an explicit start of its service gets the process up
+            runCatching { context.startService(explicit) }
             if (!context.bindService(explicit, connection, Context.BIND_AUTO_CREATE) && !context.bindService(implicit, connection, Context.BIND_AUTO_CREATE)) throw failed
-            // a cold start of the translator can take a while before the service answers
             val remote = try {
-                withTimeout(30_000) { binder.await() }
+                withTimeout(10_000) { binder.await() }
             } catch (e: TimeoutCancellationException) {
                 throw failed
             }
