@@ -3,6 +3,7 @@ package io.github.professorengineergit.tentako.ui
 import io.github.professorengineergit.tentako.features.translate.translationKey
 import io.github.professorengineergit.tentako.features.translate.Translations
 import io.github.professorengineergit.tentako.features.translate.TranslateOnBall
+import io.github.professorengineergit.tentako.features.translate.TranslatedText
 import io.github.professorengineergit.tentako.features.translate.Translators
 import io.github.professorengineergit.tentako.data.AppGraph
 import androidx.compose.foundation.layout.heightIn
@@ -266,7 +267,13 @@ private fun MarkdownBody(markdown: String, modifier: Modifier, repository: Strin
         val breaks = LocalBreaks.current
         val into = translationKey(markdown).into
         val ball = Translations.ballTick
-        LaunchedEffect(ball, blocks) { Translations.prefetch(markdown, translateBlocks(blocks), title, breaks, into) }
+        // a page entered after the tap is not the page it was for
+        val seen = remember { mutableIntStateOf(ball) }
+        LaunchedEffect(ball, blocks) {
+            val tapped = ball != seen.intValue
+            seen.intValue = ball
+            Translations.prefetch(markdown, translateBlocks(blocks), title, breaks, into, tapped)
+        }
     }
     val anchors = LocalAnchors.current
     if (anchors != null) DisposableEffect(anchors, blocks) {
@@ -446,9 +453,12 @@ private fun ContentsSheet(anchors: Anchors, onDismiss: () -> Unit) {
         LazyColumn(Modifier.fillMaxWidth(), contentPadding = PaddingValues(bottom = 24.dp)) {
             item { Text(stringResource(R.string.repos_on_this_page), style = MaterialTheme.typography.titleLarge, modifier = Modifier.padding(horizontal = 24.dp, vertical = 8.dp)) }
             items(anchors.headings, key = { it.id }) { h ->
-                Text(
-                    h.title, style = if (h.level == top) MaterialTheme.typography.bodyLarge else MaterialTheme.typography.bodyMedium,
-                    fontWeight = if (h.id == here) FontWeight.Bold else null, color = if (h.id == here) MaterialTheme.colorScheme.primary else Color.Unspecified,
+                val style = (if (h.level == top) MaterialTheme.typography.bodyLarge else MaterialTheme.typography.bodyMedium)
+                    .let { if (h.id == here) it.copy(fontWeight = FontWeight.Bold) else it }
+                TranslatedText(
+                    h.title,
+                    style = style,
+                    color = if (h.id == here) MaterialTheme.colorScheme.primary else Color.Unspecified,
                     maxLines = 2, overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.fillMaxWidth().clickable { onDismiss(); anchors.jump("#${h.id}") }
                         .padding(start = 24.dp + 16.dp * (h.level - top).coerceAtMost(3), end = 24.dp, top = 12.dp, bottom = 12.dp),

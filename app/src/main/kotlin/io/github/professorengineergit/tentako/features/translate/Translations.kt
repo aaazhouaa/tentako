@@ -100,8 +100,8 @@ object Translations {
         private set
     private var tick by mutableIntStateOf(0)
 
-    /** the tap that opened the translation: only the check it sets off says that a page is already in the reader's language */
-    private var tapTick = 0
+    /** a tap on the ball is waiting for its page to say whether there is anything to translate */
+    private var waiting = false
 
     /** changes with every tap of the ball, the texts on the page follow it */
     val ballTick: Int get() = tick
@@ -158,7 +158,7 @@ object Translations {
         } else {
             bulk = true
             tick++
-            tapTick = tick
+            waiting = true
         }
     }
 
@@ -166,6 +166,7 @@ object Translations {
     internal fun stopBulk() {
         if (!bulk) return
         bulk = false
+        waiting = false
         working.values.forEach { it.cancel() }
         working.clear()
         runs.values.forEach { it.cancel() }
@@ -238,7 +239,7 @@ object Translations {
      * instead of the page waiting for its last paragraph. Language and translator are asked once
      * for the whole page.
      */
-    fun prefetch(page: String, blocks: List<String>, title: String?, breaks: Boolean, into: String) {
+    fun prefetch(page: String, blocks: List<String>, title: String?, breaks: Boolean, into: String, tapped: Boolean) {
         if (!bulk || blocks.isEmpty() || runs[page]?.isActive == true) return
         val texts = (listOfNotNull(title) + blocks).filter { it.any(Char::isLetter) }.distinct()
         if (texts.isEmpty()) return
@@ -256,9 +257,9 @@ object Translations {
                     return@launch
                 }
                 if (from == into) {
-                    // a page that comes in the reader's language on its own needs no telling, only the ball they just tapped does
-                    if (tapTick == tick) {
-                        tapTick = 0
+                    // a page that comes in the reader's language on its own needs no telling, only the page the ball was tapped on does
+                    if (tapped && waiting) {
+                        waiting = false
                         Snacks.show(Snack(R.string.translate_same))
                     }
                     return@launch
