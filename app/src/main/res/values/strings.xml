@@ -457,6 +457,11 @@
     <string name="set_translate_none">Nothing chosen yet</string>
     <!-- Built-in translation engine (tinytranslate) -->
     <string name="translate_format_outdated">The built-in translation engine is out of date. Update Tentako to translate again</string>
+    <string name="packs_update_title">Language packs need an update</string>
+    <string name="packs_update_text">This version of Tentako expects new language files. Download them now, or keep the ones on your phone and update later in the language packs settings.</string>
+    <string name="packs_update_now">Update now</string>
+    <string name="packs_update_ignore">Keep the old ones</string>
+    <string name="translate_packs_update_available">Update available, tap to download</string>
     <string name="translate_packs">Language packs</string>
     <string name="translate_packs_summary">Download languages to translate without an internet connection</string>
     <string name="translate_packs_all">Download all languages</string>

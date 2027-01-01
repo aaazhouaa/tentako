@@ -41,6 +41,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.professorengineergit.tentako.R
 import io.github.professorengineergit.tentako.data.AppGraph
 import io.github.professorengineergit.tentako.data.AppLanguage
@@ -54,6 +55,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import androidx.compose.runtime.saveable.rememberSaveable
 import java.util.Locale
 
 /** what is shown translated right now. Kept until the app is closed, so a comment stays translated when it scrolls away */
@@ -128,7 +130,11 @@ object Translations {
     suspend fun isForeign(key: Key, text: String, breaks: Boolean): Boolean {
         foreign[key]?.let { return it }
         val words = withContext(Dispatchers.Default) { MarkdownPieces.of(text, breaks).texts }
-        val value = words.isNotEmpty() && Translators.languageOf(words.joinToString("\n")) != key.into
+        // not knowing the language is not the same as it being foreign: the classifier often
+        // has no confidence on a short French or Chinese sentence, and guessing "foreign" there
+        // only ends in "could not tell which language this is"
+        val detected = words.takeIf { it.isNotEmpty() }?.let { Translators.languageOf(it.joinToString("\n")) }
+        val value = detected != null && detected != key.into
         foreign.put(key, value)
         return value
     }
@@ -281,6 +287,29 @@ fun TranslateBall() {
             }
         }
     }
+    PacksUpdatePrompt()
+}
+
+/**
+ * Asks once per catalog generation: fetch the language files this build expects, or keep
+ * the ones on the phone. "Not now" is remembered, the packs page still offers the update.
+ */
+@Composable
+private fun PacksUpdatePrompt() {
+    val pending by Packs.updatePending.collectAsStateWithLifecycle()
+    var handled by rememberSaveable { mutableStateOf(false) }
+    if (!pending || handled) return
+    AlertDialog(
+        onDismissRequest = { handled = true; Packs.ignoreUpdate() },
+        title = { Text(stringResource(R.string.packs_update_title)) },
+        text = { Text(stringResource(R.string.packs_update_text)) },
+        confirmButton = {
+            TextButton(onClick = { handled = true; Packs.updateFromPrevious() }) { Text(stringResource(R.string.packs_update_now)) }
+        },
+        dismissButton = {
+            TextButton(onClick = { handled = true; Packs.ignoreUpdate() }) { Text(stringResource(R.string.packs_update_ignore)) }
+        },
+    )
 }
 
 /** which app translates, asked once */

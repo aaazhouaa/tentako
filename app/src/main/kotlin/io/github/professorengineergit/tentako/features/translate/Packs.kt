@@ -1,5 +1,6 @@
 package io.github.professorengineergit.tentako.features.translate
 
+import android.content.Context
 import io.github.professorengineergit.tentako.data.AppGraph
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -62,14 +63,106 @@ object Packs {
     /** Installed language codes, plus "core" when the shared part is present. */
     val installed: StateFlow<Set<String>> = _installed.asStateFlow()
 
+    private val _outdated = MutableStateFlow<Set<String>>(emptySet())
+    /**
+     * Languages still lying in an older generation folder. They keep working for
+     * translating, but the catalog in this build expects new files for them.
+     */
+    val outdated: StateFlow<Set<String>> = _outdated.asStateFlow()
+
+    private val _updatePending = MutableStateFlow(false)
+    /** true while the reader has neither updated nor ignored the new generation */
+    val updatePending: StateFlow<Boolean> = _updatePending.asStateFlow()
+
     private val jobs = mutableMapOf<String, Job>()
+
+    private val prefs get() = AppGraph.context.getSharedPreferences("tinytranslate", Context.MODE_PRIVATE)
+
+    /** the generation the reader said to leave alone; asking again only after another bump */
+    private var ignoredVersion: Int
+        get() = prefs.getInt("ignored_models_version", 0)
+        set(value) { prefs.edit().putInt("ignored_models_version", value).apply() }
 
     fun init() {
         _installed.value = scanInstalled()
-        // an updated catalog leaves the previous generation behind: drop it off the main thread
-        val current = dir
-        AppGraph.scope.launch(Dispatchers.IO) {
-            root().listFiles()?.forEach { old -> if (old.name != current.name) old.deleteRecursively() }
+        _outdated.value = languagesIn(previous())
+        refreshPending()
+    }
+
+    private fun refreshPending() {
+        _updatePending.value = _outdated.value.isNotEmpty() && ignoredVersion < PackCatalog.modelsVersion
+    }
+
+    /** once every language of the previous generation lives in this one, the old folder can go */
+    private fun dropPreviousIfCovered() {
+        val old = previous() ?: return
+        if (!languagesIn(old).all { it in _installed.value }) return
+        old.deleteRecursively()
+        _outdated.value = emptySet()
+        refreshPending()
+    }
+
+    /** leaves the old generation alone until the next modelsVersion, manually updatable in the packs page */
+    fun ignoreUpdate() {
+        ignoredVersion = PackCatalog.modelsVersion
+        _updatePending.value = false
+    }
+
+    /** the newest generation folder older than the catalog, if an update left one behind */
+    private fun previous(): File? {
+        val current = PackCatalog.modelsVersion
+        return root().listFiles().orEmpty()
+            .filter { it.isDirectory }
+            .mapNotNull { old -> old.name.toIntOrNull()?.let { version -> version to old } }
+            .filter { (version, _) -> version < current }
+            .maxByOrNull { (version, _) -> version }
+            ?.second
+    }
+
+    /** languages whose packs are in [folder], read off the file names so old naming still counts */
+    private fun languagesIn(folder: File?): Set<String> {
+        if (folder == null || !folder.isDirectory) return emptySet()
+        if (File(folder, coreName()).exists().not()) return emptySet()
+        return folder.listFiles().orEmpty()
+            .map { it.name.removeSuffix(".ttpack").removeSuffix("_in").removeSuffix("_out") }
+            .filter { it != "core" && PackCatalog.contains(it) }
+            .toSet()
+    }
+
+    /**
+     * Download the current generation for every language that is still in the older one,
+     * and only drop the old folder once all of it is on disk.
+     */
+    fun updateFromPrevious() {
+        val old = previous() ?: return
+        val codes = languagesIn(old)
+        if (codes.isEmpty()) {
+            old.deleteRecursively()
+            _outdated.value = emptySet()
+            refreshPending()
+            return
+        }
+        _updatePending.value = false
+        jobs["#update"] = AppGraph.scope.launch(Dispatchers.IO) {
+            try {
+                dir.mkdirs()
+                if (!coreInstalled()) download("core", PackCatalog.coreFile, PackCatalog.coreBytes)
+                for (code in codes) {
+                    val entry = PackCatalog.entry(code) ?: continue
+                    if (!isInstalled(code)) download(code, entry.emb.file, entry.emb.bytes)
+                    download("${code}_in", entry.encoder.file, entry.encoder.bytes)
+                    download("${code}_out", entry.decoder.file, entry.decoder.bytes)
+                }
+                _installed.update { it + "core" + codes }
+                // everything arrived: the previous generation is no longer needed
+                old.deleteRecursively()
+                _outdated.value = emptySet()
+            } catch (_: IOException) {
+                // keep the old folder so nothing is lost; the packs page offers the update again
+            } finally {
+                jobs -= "#update"
+                refreshPending()
+            }
         }
     }
 
@@ -123,6 +216,7 @@ object Packs {
         if (!isInstalled(tgt)) download(tgt, tgtEntry.emb.file, tgtEntry.emb.bytes)
         download("${tgt}_out", tgtEntry.decoder.file, tgtEntry.decoder.bytes)
         _installed.update { it + setOf("core", src, tgt) }
+        dropPreviousIfCovered()
         true
     }
 
@@ -139,6 +233,7 @@ object Packs {
                 download("${code}_in", entry.encoder.file, entry.encoder.bytes)
                 download("${code}_out", entry.decoder.file, entry.decoder.bytes)
                 _installed.update { it + setOf("core", code) }
+                dropPreviousIfCovered()
             } finally {
                 jobs -= code
                 _progress.update { it - code }

@@ -447,6 +447,11 @@
     <string name="star_ask_yes">Stern geben</string>
     <string name="star_ask_no">Nein danke</string>
     <string name="translate_format_outdated">Die eingebaute Übersetzung ist veraltet. Aktualisiere Tentako, um wieder zu übersetzen</string>
+    <string name="packs_update_title">Sprachpakete brauchen eine Aktualisierung</string>
+    <string name="packs_update_text">Diese Version von Tentako erwartet neue Sprachdateien. Lade sie jetzt herunter, oder behalte die auf deinem Telefon und aktualisiere später in den Einstellungen für Sprachpakete.</string>
+    <string name="packs_update_now">Jetzt aktualisieren</string>
+    <string name="packs_update_ignore">Alte behalten</string>
+    <string name="translate_packs_update_available">Aktualisierung verfügbar, zum Laden tippen</string>
     <string name="translate_packs">Sprachpakete</string>
     <string name="translate_packs_summary">Sprachen herunterladen, um ohne Internetverbindung zu übersetzen</string>
     <string name="translate_packs_all">Alle Sprachen herunterladen</string>

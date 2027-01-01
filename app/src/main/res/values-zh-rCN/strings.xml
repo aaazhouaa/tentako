@@ -440,6 +440,11 @@
     <string name="star_ask_yes">点星标</string>
     <string name="star_ask_no">不用了</string>
     <string name="translate_format_outdated">内置翻译引擎已过期，更新 Tentako 后即可继续翻译</string>
+    <string name="packs_update_title">词库需要更新</string>
+    <string name="packs_update_text">此版本的 Tentako 需要新的语言文件。可以现在下载，也可以先沿用手机中已有的文件，稍后在语言包设置里更新。</string>
+    <string name="packs_update_now">立即更新</string>
+    <string name="packs_update_ignore">暂不更新</string>
+    <string name="translate_packs_update_available">有可用更新，点击下载</string>
     <string name="translate_packs">语言包</string>
     <string name="translate_packs_summary">下载语言包，无需联网即可翻译</string>
     <string name="translate_packs_all">下载全部语言</string>

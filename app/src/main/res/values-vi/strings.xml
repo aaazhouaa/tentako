@@ -438,6 +438,11 @@
     <string name="star_ask_yes">Tặng sao</string>
     <string name="star_ask_no">Không, cảm ơn</string>
     <string name="translate_format_outdated">Bộ dịch tích hợp đã lỗi thời. Cập nhật Tentako để dịch lại</string>
+    <string name="packs_update_title">Gói ngôn ngữ cần cập nhật</string>
+    <string name="packs_update_text">Phiên bản Tentako này cần tệp ngôn ngữ mới. Tải xuống ngay, hoặc giữ các tệp hiện có trên máy và cập nhật sau trong phần cài đặt gói ngôn ngữ.</string>
+    <string name="packs_update_now">Cập nhật ngay</string>
+    <string name="packs_update_ignore">Giữ bản cũ</string>
+    <string name="translate_packs_update_available">Có bản cập nhật, nhấn để tải</string>
     <string name="translate_packs">Gói ngôn ngữ</string>
     <string name="translate_packs_summary">Tải gói ngôn ngữ để dịch mà không cần kết nối internet</string>
     <string name="translate_packs_all">Tải tất cả ngôn ngữ</string>

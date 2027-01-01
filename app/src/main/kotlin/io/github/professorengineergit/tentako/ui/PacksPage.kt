@@ -2,16 +2,12 @@ package io.github.professorengineergit.tentako.ui
 
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.professorengineergit.tentako.R
 import io.github.professorengineergit.tentako.features.translate.Pack
@@ -23,13 +19,15 @@ import java.util.Locale
 @Composable
 internal fun PacksPage() {
     val installed by Packs.installed.collectAsStateWithLifecycle()
+    val outdated by Packs.outdated.collectAsStateWithLifecycle()
     val progress by Packs.progress.collectAsStateWithLifecycle()
     val here = LocalConfiguration.current.locales[0]
     val languages = remember(here) {
         PackCatalog.all.sortedBy { Locale.forLanguageTag(it.code).getDisplayLanguage(here).lowercase(here) }
     }
     val coreMissing = "core" !in installed
-    Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(bottom = 32.dp)) {
+    // the settings screen around this page already scrolls; a second scroll here would fail to measure
+    Column(Modifier.fillMaxWidth()) {
         SettingsGroup(title = stringResource(R.string.translate_packs)) {
             row {
                 NavRow(
@@ -47,6 +45,8 @@ internal fun PacksPage() {
                     val stateText = when {
                         pack.code in installed -> stringResource(R.string.translate_packs_installed)
                         running != null -> stringResource(R.string.translate_packs_downloading, (running.bytes * 100 / running.total.coerceAtLeast(1)).toString())
+                        // still on disk from an older generation, but this build wants new files
+                        pack.code in outdated -> stringResource(R.string.translate_packs_update_available)
                         else -> formatBytes(pack.embBytes + pack.inBytes + pack.outBytes)
                     }
                     NavRow(name, stateText) {
