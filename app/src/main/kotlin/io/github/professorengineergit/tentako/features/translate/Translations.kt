@@ -99,6 +99,9 @@ object Translations {
         private set
     private var tick by mutableIntStateOf(0)
 
+    /** the tap that opened the translation: only the check it sets off says that a page is already in the reader's language */
+    private var tapTick = 0
+
     /** changes with every tap of the ball, the texts on the page follow it */
     val ballTick: Int get() = tick
 
@@ -154,6 +157,7 @@ object Translations {
         } else {
             bulk = true
             tick++
+            tapTick = tick
         }
     }
 
@@ -251,7 +255,11 @@ object Translations {
                     return@launch
                 }
                 if (from == into) {
-                    Snacks.show(Snack(R.string.translate_same))
+                    // a page that comes in the reader's language on its own needs no telling, only the ball they just tapped does
+                    if (tapTick == tick) {
+                        tapTick = 0
+                        Snacks.show(Snack(R.string.translate_same))
+                    }
                     return@launch
                 }
                 val active = withContext(Dispatchers.Default) {
