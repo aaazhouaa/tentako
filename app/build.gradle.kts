@@ -63,8 +63,8 @@ android {
         applicationId = "io.github.tentako"
         minSdk = 24
         targetSdk = 36
-        versionCode = 49
-        versionName = "1.13.2"
+        versionCode = 50
+        versionName = "1.13.3"
         buildConfigField("String", "GITHUB_CLIENT_ID", "\"${providers.gradleProperty("tentako.githubClientId").getOrElse("")}\"")
         // 只打包 64 位
         ndk { abiFilters += "arm64-v8a" }
