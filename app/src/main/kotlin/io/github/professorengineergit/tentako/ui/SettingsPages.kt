@@ -381,7 +381,10 @@ internal fun TranslateSettings(s: Settings, set: ((Settings) -> Settings) -> Uni
             ToggleRow(stringResource(R.string.set_translate), stringResource(R.string.set_translate_summary), s.translate) { v -> set { it.copy(translate = v) } }
         }
         if (s.translate && apps.isNotEmpty()) row("translateWith") {
-            ChoiceRow(stringResource(R.string.set_translate_with), app, apps, { it?.label ?: stringResource(R.string.set_translate_none) }) { v -> set { it.copy(translateWith = v?.packageName.orEmpty()) } }
+            ChoiceRow(
+                stringResource(R.string.set_translate_with), app, apps, { it?.label ?: stringResource(R.string.set_translate_none) },
+                extra = if (apps.none { it.packageName == Translators.OFFLINE }) ChoiceExtra(stringResource(R.string.translate_get)) { links.openUri(Translators.OFFLINE_PAGE) } else null,
+            ) { v -> set { it.copy(translateWith = v?.packageName.orEmpty()) } }
         }
         if (s.translate && app?.inPlace == true) row("translateInto") {
             val here = LocalConfiguration.current.locales[0]

@@ -327,9 +327,23 @@ private val SegmentPadding = 8.dp
 /** all in dp; the segments are equally wide, so the widest decides */
 internal fun segmentsFit(widest: Float, count: Int, room: Float): Boolean = widest * count <= room
 
+/** a line under the choices that does something instead of choosing, such as getting another app */
+class ChoiceExtra(val label: String, val onClick: () -> Unit)
+
+/** the Material one spends 48dp on its touch target and pushes the dot 14dp in; here the whole row is the target */
+private val RadioDotSize = 20.dp
+
+@Composable
+private fun RadioDot(selected: Boolean) {
+    val tint = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
+    Box(Modifier.size(RadioDotSize).border(2.dp, tint, CircleShape), contentAlignment = Alignment.Center) {
+        if (selected) Box(Modifier.size(10.dp).background(tint, CircleShape))
+    }
+}
+
 /** opens a dialog with all options, for long lists */
 @Composable
-fun <T> ChoiceRow(title: String, value: T, options: List<T>, label: @Composable (T) -> String, onSelect: (T) -> Unit) {
+fun <T> ChoiceRow(title: String, value: T, options: List<T>, label: @Composable (T) -> String, extra: ChoiceExtra? = null, onSelect: (T) -> Unit) {
     var open by remember { mutableStateOf(false) }
     NavRow(title, label(value), trailing = null) { open = true }
     if (open) {
@@ -341,17 +355,30 @@ fun <T> ChoiceRow(title: String, value: T, options: List<T>, label: @Composable 
                 // a long list opens where the choice is
                 var chosen by remember { mutableIntStateOf(-1) }
                 LaunchedEffect(chosen >= 0) { if (chosen >= 0) scroll.scrollTo(chosen - scroll.viewportSize / 3) }
-                Column(Modifier.verticalScroll(scroll)) {
+                Column(Modifier.verticalScroll(scroll).fillMaxWidth()) {
                     options.forEach { option ->
                         Row(
-                            (if (option == value) Modifier.onPlaced { chosen = it.positionInParent().y.roundToInt() } else Modifier).fillMaxWidth().clip(CircleShape).selectable(selected = option == value, role = Role.RadioButton) {
-                                onSelect(option)
-                                open = false
-                            }.padding(vertical = 10.dp, horizontal = 4.dp),
+                            (if (option == value) Modifier.onPlaced { chosen = it.positionInParent().y.roundToInt() } else Modifier)
+                                .fillMaxWidth().heightIn(min = 48.dp).clip(CircleShape).selectable(selected = option == value, role = Role.RadioButton) {
+                                    onSelect(option)
+                                    open = false
+                                }.padding(vertical = 10.dp),
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
-                            RadioButton(selected = option == value, onClick = null)
+                            RadioDot(selected = option == value)
                             Text(label(option), modifier = Modifier.padding(start = 12.dp))
+                        }
+                    }
+                    extra?.let { item ->
+                        Row(
+                            Modifier.fillMaxWidth().heightIn(min = 48.dp).clip(CircleShape).clickable {
+                                item.onClick()
+                                open = false
+                            }.padding(vertical = 10.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Spacer(Modifier.size(RadioDotSize))
+                            Text(item.label, modifier = Modifier.padding(start = 12.dp), color = MaterialTheme.colorScheme.primary)
                         }
                     }
                 }

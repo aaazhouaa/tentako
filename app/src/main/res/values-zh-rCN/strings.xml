@@ -413,7 +413,7 @@
     <string name="translate_action">翻译</string>
     <string name="translate_busy">正在翻译…</string>
     <string name="translate_original">显示原文</string>
-    <string name="translate_get">获取 Offline Translator</string>
+    <string name="translate_get">下载 Offline Translator</string>
     <string name="translate_get_text">免费开源，直接在 Tentako 中翻译</string>
     <string name="translate_no_app">此手机上没有翻译应用</string>
     <string name="translate_ball_offline">一键翻译需要 Offline Translator</string>
