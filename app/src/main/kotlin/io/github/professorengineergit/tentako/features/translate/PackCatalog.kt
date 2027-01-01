@@ -4,7 +4,13 @@ import android.content.Context
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 
-/** One downloadable model file: name as served, and its compressed size. */
+/**
+ * One downloadable model file: name as served, and its compressed size.
+ *
+ * [bytes] must be the length the server really serves, not an estimate: a finished
+ * download whose length differs is thrown away as a bad mirror response, every source
+ * is tried the same way, and the reader ends up with a download that never succeeds.
+ */
 @Serializable
 data class PackFile(val file: String, val bytes: Long)
 
