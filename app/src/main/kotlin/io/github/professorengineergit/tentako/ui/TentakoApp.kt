@@ -354,8 +354,6 @@ private fun MainFrame(main: MainViewModel, snackbar: SnackbarHostState) {
                     CompositionLocalProvider(LocalWindowShape provides WindowShape(room, shape.height)) {
                         Screens(main, models, room.takeIf { twoPane }, tabs.map { it.id })
                     }
-                    SnackSlot(snackbar)
-                    TranslateBall()
                 }
             }
         }
@@ -363,6 +361,12 @@ private fun MainFrame(main: MainViewModel, snackbar: SnackbarHostState) {
     val frame = @Composable {
         Box((if (WinterEffect.TOUCH in winter) Modifier.powder(powder) else Modifier).then(if (WinterEffect.DRIFT in winter && settings.motion != MotionLevel.OFF) Modifier.brushes(drift) else Modifier).onSizeChanged { backdrop?.area = it }) {
             Box(if (NewYearShow.playing) Modifier.background(FlightSky).graphicsLayer { scaleX = NewYearShow.arrival; scaleY = NewYearShow.arrival } else Modifier) { CompositionLocalProvider(LocalBackdrop provides backdrop) { content() } }
+            // over the whole window, so the bars of a page decide nothing about where they sit
+            SnackSlot(snackbar)
+            TranslateBall(
+                room = if (nav == NavKind.BAR && !alone) tabBarHeight(settings.tabLabels) else 0.dp,
+                side = if (rail) Tabs.RAIL.dp else 0.dp,
+            )
             val snowing = !NewYearShow.playing
             // around New Year the sky and the snow go over the pages, so no card hides them
             if (snowing && festive) backdrop?.let { SkyLayer(it, Modifier.matchParentSize()) }

@@ -82,6 +82,7 @@ import androidx.compose.ui.graphics.vector.addPathNodes
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.foundation.text.BasicText
@@ -213,6 +214,9 @@ internal fun TabText(text: String, modifier: Modifier = Modifier, style: TextSty
     )
 }
 
+/** how much room the bar of the tabs takes above the system bar */
+internal fun tabBarHeight(labels: TabLabels): Dp = if (labels == TabLabels.NEVER) 48.dp else 60.dp
+
 // own bar instead of NavigationBar: its 64dp indicator spills past the screen edge with 6 tabs on a small phone.
 // the pill slides between tabs, its leading edge a little ahead of the trailing one so it stretches on the way
 @Composable
@@ -242,7 +246,7 @@ fun TabBar(tabs: List<TabSpec>, selected: TabId?, labels: TabLabels, onSelect: (
     }
     Surface(color = colors.surfaceContainer, tonalElevation = 0.dp) {
         Box(
-            Modifier.fillMaxWidth().windowInsetsPadding(WindowInsets.safeDrawing.exclude(WindowInsets.ime).only(WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom)).padding(horizontal = 4.dp).height(if (labels == TabLabels.NEVER) 48.dp else 60.dp)
+            Modifier.fillMaxWidth().windowInsetsPadding(WindowInsets.safeDrawing.exclude(WindowInsets.ime).only(WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom)).padding(horizontal = 4.dp).height(tabBarHeight(labels))
                 .onSizeChanged { width = it.width }
                 .longPressAnywhere(ARRANGE_HOLD) { longPress() },
         ) {

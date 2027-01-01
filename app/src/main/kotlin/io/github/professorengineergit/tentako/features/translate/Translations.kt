@@ -9,7 +9,7 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.LaunchedEffect
@@ -41,6 +41,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
@@ -398,9 +399,12 @@ fun TranslatedText(
     Text(Emoji.replace(shown ?: text), modifier, color = color, style = style, maxLines = maxLines, overflow = overflow)
 }
 
-/** the ball in the lower left corner: one tap translates the texts on the page, another shows the originals again */
+/**
+ * The ball in the lower left corner: one tap translates the texts on the page, another shows the originals again.
+ * [room] stays free below it and [side] at its left, so the bars a page hides still give it the same place.
+ */
 @Composable
-fun TranslateBall() {
+fun TranslateBall(room: Dp = 0.dp, side: Dp = 0.dp) {
     val settings = LocalSettings.current
     if (!settings.translate) return
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { Translations.retryWhenBack() }
@@ -408,7 +412,7 @@ fun TranslateBall() {
     val links = LocalUriHandler.current
     val on = Translations.bulk
     val progress = Translations.progress
-    Box(Modifier.fillMaxSize().navigationBarsPadding().padding(start = 12.dp, bottom = 12.dp), contentAlignment = Alignment.BottomStart) {
+    Box(Modifier.fillMaxSize().safeDrawingPadding().padding(start = 12.dp + side, bottom = 12.dp + room), contentAlignment = Alignment.BottomStart) {
         Column(horizontalAlignment = Alignment.Start) {
             if (progress != null) {
                 Surface(shape = CircleShape, color = MaterialTheme.colorScheme.surfaceContainerHigh, contentColor = MaterialTheme.colorScheme.onSurfaceVariant, shadowElevation = 2.dp) {
