@@ -111,3 +111,19 @@ object PackDownloads {
         wait?.complete(false)
     }
 }
+
+/** A language the reader asked for in a message: how far its download has come, until it is on disk. */
+object PackWatch {
+    data class Watch(val code: String, val done: Long = 0, val total: Long = 0)
+
+    private val _watch = MutableStateFlow<Watch?>(null)
+    val watch: StateFlow<Watch?> = _watch.asStateFlow()
+
+    fun start(code: String) { _watch.value = Watch(code) }
+
+    fun progress(code: String, done: Long, total: Long) {
+        _watch.update { current -> current?.takeIf { it.code == code }?.copy(done = done, total = total) }
+    }
+
+    fun stop() { _watch.value = null }
+}

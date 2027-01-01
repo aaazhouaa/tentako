@@ -418,6 +418,8 @@
     <string name="translate_no_app">Không có ứng dụng dịch nào trên điện thoại này</string>
     <string name="translate_no_language">Không nhận ra ngôn ngữ này</string>
     <string name="translate_not_loaded">Hãy tải %1$s trong Offline Translator trước</string>
+    <string name="translate_not_loaded_builtin">Hãy tải gói ngôn ngữ %1$s trước</string>
+    <string name="translate_language_unsupported">Bộ dịch tích hợp không hỗ trợ %1$s</string>
     <string name="translate_same">Văn bản này đã là ngôn ngữ của bạn</string>
     <string name="translate_failed">Không dịch được</string>
     <string name="translate_failed_why">Không dịch được: %1$s</string>

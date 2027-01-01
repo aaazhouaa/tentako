@@ -108,6 +108,19 @@ object Translations {
         if (bulk) tick++
     }
 
+    /** the reader asked for the missing pack in the message: translate the page again once it is on disk */
+    private fun downloadPack(code: String) {
+        PackWatch.start(code)
+        Packs.downloadLang(
+            code,
+            onProgress = { done, total -> PackWatch.progress(code, done, total) },
+            onDone = { ok ->
+                PackWatch.stop()
+                if (ok) AppGraph.scope.launch(Dispatchers.Main) { if (bulk) tick++ }
+            },
+        )
+    }
+
     /** brings the translator app up when its service could not be woken; the page translates again once the reader is back */
     private fun startTranslator(): Boolean {
         if (awaitingReturn) return true
@@ -225,20 +238,19 @@ object Translations {
             val tag = AppLanguage.current(AppGraph.context)
             val locale = if (tag.isEmpty()) Locale.getDefault() else Locale.forLanguageTag(tag)
             val active = Translators.installed(AppGraph.context).let { Translators.choose(it, AppGraph.settings.value.translateWith) }
-            if (active?.isBuiltIn == true && e.language != null) {
-                // built-in engine: offer to download the missing language pack
-                Snack(
-                    R.string.translate_not_loaded, listOf(Translators.languageName(e.language, locale)),
-                    action = R.string.translate_download,
-                ) { Packs.downloadLang(e.language) }
-            } else {
-                e.language?.let { code ->
-                    Snack(
-                        R.string.translate_not_loaded, listOf(Translators.languageName(code, locale)),
-                        action = R.string.translate_download,
-                    ) { Translators.openLanguageManager(AppGraph.context) }
-                } ?: Snack(R.string.translate_failed)
-            }
+            e.language?.let { code ->
+                val name = listOf(Translators.languageName(code, locale))
+                when {
+                    // another app translates: a missing language is downloaded in that app's own list
+                    active?.isBuiltIn != true ->
+                        Snack(R.string.translate_not_loaded, name, action = R.string.translate_download) { Translators.openLanguageManager(AppGraph.context) }
+                    // built-in engine: offer to download the missing language pack
+                    PackCatalog.contains(code) ->
+                        Snack(R.string.translate_not_loaded_builtin, name, action = R.string.translate_download) { downloadPack(code) }
+                    // the catalog has no pack for this language: a download button would do nothing
+                    else -> Snack(R.string.translate_language_unsupported, name)
+                }
+            } ?: Snack(R.string.translate_failed)
         }
         TranslationFailed.Reason.FORMAT -> Snack(R.string.translate_format_outdated)
         TranslationFailed.Reason.UNREACHABLE -> Snack(R.string.translate_unreachable, action = R.string.translate_open) {
@@ -322,7 +334,43 @@ fun TranslateBall() {
     }
     val download by PackDownloads.ask.collectAsStateWithLifecycle()
     PackDownloadPrompt(download)
+    PackWatchPrompt()
     if (download == null) PacksUpdatePrompt()
+}
+
+/** the language pack the reader asked for in the message: how far it has come, until it is on disk */
+@Composable
+private fun PackWatchPrompt() {
+    val watch = PackWatch.watch.collectAsStateWithLifecycle().value ?: return
+    val context = LocalContext.current
+    val locale = LocalConfiguration.current.locales[0]
+    AlertDialog(
+        onDismissRequest = {},
+        title = { Text(stringResource(R.string.translate_downloading_title)) },
+        text = {
+            Column {
+                Text(Translators.languageName(watch.code, locale), style = MaterialTheme.typography.bodyMedium)
+                Spacer(Modifier.height(12.dp))
+                if (watch.total > 0) {
+                    val fraction = (watch.done.toFloat() / watch.total).coerceIn(0f, 1f)
+                    LinearProgressIndicator(progress = { fraction }, modifier = Modifier.fillMaxWidth())
+                    Spacer(Modifier.height(8.dp))
+                    Text(
+                        stringResource(
+                            R.string.translate_downloading_text,
+                            Formatter.formatShortFileSize(context, watch.done),
+                            Formatter.formatShortFileSize(context, watch.total),
+                            (fraction * 100).toInt().toString(),
+                        ),
+                        style = MaterialTheme.typography.bodyMedium,
+                    )
+                } else {
+                    LinearProgressIndicator(Modifier.fillMaxWidth())
+                }
+            }
+        },
+        confirmButton = {},
+    )
 }
 
 /**

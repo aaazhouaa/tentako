@@ -1,7 +1,10 @@
 package io.github.professorengineergit.tentako.features.translate
 
 import android.content.Context
+import io.github.professorengineergit.tentako.R
 import io.github.professorengineergit.tentako.data.AppGraph
+import io.github.professorengineergit.tentako.ui.Snack
+import io.github.professorengineergit.tentako.ui.Snacks
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -315,22 +318,46 @@ object Packs {
 
     // --- single-language install / remove -------------------------------------
 
-    /** [again] downloads a language that is already on disk once more and replaces its files */
-    fun downloadLang(code: String, again: Boolean = false) {
-        if (jobs.containsKey(code)) return
+    /**
+     * [again] downloads a language that is already on disk once more and replaces its files.
+     * [onProgress] gets the bytes of the files this download fetches, so one bar can show them.
+     * [onDone] hears whether every file of [code] is on disk afterwards; a download already
+     * running for [code] is joined rather than started twice.
+     */
+    fun downloadLang(code: String, again: Boolean = false, onProgress: ((Long, Long) -> Unit)? = null, onDone: ((Boolean) -> Unit)? = null) {
+        jobs[code]?.let { running ->
+            if (onDone != null) AppGraph.scope.launch { running.join(); onDone(has(code, code)) }
+            return
+        }
         jobs[code] = AppGraph.scope.launch(Dispatchers.IO) {
             try {
                 dir.mkdirs()
                 val entry = PackCatalog.entry(code) ?: return@launch
-                if (!coreInstalled()) download("core", PackCatalog.coreFile, PackCatalog.coreBytes)
-                if (again || !isInstalled(code)) download(code, entry.emb.file, entry.emb.bytes, again)
-                download("${code}_in", entry.encoder.file, entry.encoder.bytes, again)
-                download("${code}_out", entry.decoder.file, entry.decoder.bytes, again)
+                val fetch = buildList {
+                    if (!coreInstalled()) add(Triple("core", PackCatalog.coreFile, PackCatalog.coreBytes))
+                    if (again || !isInstalled(code)) add(Triple(code, entry.emb.file, entry.emb.bytes))
+                    if (again || !File(dir, encoderName(code)).exists()) add(Triple("${code}_in", entry.encoder.file, entry.encoder.bytes))
+                    if (again || !File(dir, decoderName(code)).exists()) add(Triple("${code}_out", entry.decoder.file, entry.decoder.bytes))
+                }
+                val total = fetch.sumOf { it.third }
+                var done = 0L
+                onProgress?.invoke(done, total)
+                for ((key, file, bytes) in fetch) {
+                    download(key, file, bytes, again) { delta ->
+                        done = (done + delta).coerceIn(0, total)
+                        onProgress?.invoke(done, total)
+                    }
+                }
                 _installed.update { it + setOf("core", code) }
                 dropPreviousFilesFor(listOf(code))
+            } catch (e: PackFormatMismatch) {
+                Snacks.show(Snack(R.string.translate_format_outdated))
+            } catch (e: IOException) {
+                Snacks.show(Snack(R.string.translate_download_failed, listOf(e.message ?: "")))
             } finally {
                 jobs -= code
                 _progress.update { it - code }
+                onDone?.invoke(has(code, code))
             }
         }
     }

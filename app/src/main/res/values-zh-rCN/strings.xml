@@ -419,6 +419,8 @@
     <string name="translate_ball_offline">一键翻译需要 Offline Translator</string>
     <string name="translate_no_language">无法识别语言</string>
     <string name="translate_not_loaded">请先在 Offline Translator 中下载%1$s</string>
+    <string name="translate_not_loaded_builtin">请先下载%1$s语言包</string>
+    <string name="translate_language_unsupported">内置翻译不支持%1$s</string>
     <string name="translate_download">下载</string>
     <string name="translate_same">已经是你的语言</string>
     <string name="translate_failed">无法翻译</string>

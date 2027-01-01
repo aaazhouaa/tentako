@@ -427,6 +427,8 @@
     <string name="translate_no_app">Auf diesem Handy ist keine Übersetzer-App</string>
     <string name="translate_no_language">Die Sprache wurde nicht erkannt</string>
     <string name="translate_not_loaded">Lade zuerst %1$s in Offline Translator</string>
+    <string name="translate_not_loaded_builtin">Lade zuerst das %1$s-Sprachpaket herunter</string>
+    <string name="translate_language_unsupported">Die eingebaute Übersetzung unterstützt %1$s nicht</string>
     <string name="translate_same">Das ist schon in deiner Sprache</string>
     <string name="translate_failed">Das ließ sich nicht übersetzen</string>
     <string name="translate_failed_why">Das ließ sich nicht übersetzen: %1$s</string>

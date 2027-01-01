@@ -185,7 +185,8 @@ object Translators {
     private suspend fun translateBuiltIn(texts: List<String>, from: String?, to: String): List<String> {
         val src = from ?: languageOf(texts.joinToString("\n")) ?: throw TranslationFailed(TranslationFailed.Reason.NO_LANGUAGE)
         if (src == to) throw TranslationFailed(TranslationFailed.Reason.SAME)
-        if (!PackCatalog.contains(src) || !PackCatalog.contains(to)) throw TranslationFailed(TranslationFailed.Reason.NOT_LOADED, to)
+        if (!PackCatalog.contains(src)) throw TranslationFailed(TranslationFailed.Reason.NOT_LOADED, src)
+        if (!PackCatalog.contains(to)) throw TranslationFailed(TranslationFailed.Reason.NOT_LOADED, to)
         // the built-in engine keeps its models on disk: ask once before downloading them
         PackDownloads.ready(src, to)
         return texts.map { TinyEngine.translate(it, src, to) }
