@@ -60,6 +60,9 @@ import java.util.Locale
 
 /** what is shown translated right now. Kept until the app is closed, so a comment stays translated when it scrolls away */
 object Translations {
+    /** how much of the opening a language is read from; a page can go on in another one */
+    private const val LANGUAGE_SAMPLE = 500
+
     data class Key(val text: String, val into: String)
 
     private class Entry(val text: String, val title: Pair<String, String>?)
@@ -133,10 +136,25 @@ object Translations {
         // not knowing the language is not the same as it being foreign: the classifier often
         // has no confidence on a short French or Chinese sentence, and guessing "foreign" there
         // only ends in "could not tell which language this is"
-        val detected = words.takeIf { it.isNotEmpty() }?.let { Translators.languageOf(it.joinToString("\n")) }
+        val detected = words.takeIf { it.isNotEmpty() }?.let { languageOf(it) }
         val value = detected != null && detected != key.into
         foreign.put(key, value)
         return value
+    }
+
+    private suspend fun languageOf(texts: List<String>): String? =
+        Translators.languageOf(leading(texts)) ?: Translators.languageOf(texts.joinToString("\n"))
+
+    /**
+     * The opening of a page says what language it is written in. A sample from further in can
+     * be a different one (a README's sponsor table, a quoted paragraph) and would flip the answer.
+     */
+    private fun leading(texts: List<String>): String = buildString {
+        for (text in texts) {
+            if (length >= LANGUAGE_SAMPLE) break
+            append(text, 0, minOf(text.length, LANGUAGE_SAMPLE - length))
+            append('\n')
+        }
     }
 
     private fun show(key: Key, entry: Entry) {
@@ -169,7 +187,7 @@ object Translations {
         val pieces = MarkdownPieces.of(key.text, breaks)
         val head = title?.let { MarkdownPieces.of(it, breaks = true) }
         val texts = head?.texts.orEmpty() + pieces.texts
-        val from = Translators.languageOf(texts.joinToString("\n"))
+        val from = languageOf(pieces.texts)
         if (from == key.into) throw TranslationFailed(TranslationFailed.Reason.SAME)
         val active = Translators.installed(AppGraph.context).let { Translators.choose(it, AppGraph.settings.value.translateWith) }
         val answers = Translators.translate(texts, from, key.into, active)
