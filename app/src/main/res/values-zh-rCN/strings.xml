@@ -439,6 +439,7 @@
     <string name="star_ask_text">Tentako 是免费的，星标能让更多人发现它。无论你怎么选，都不会再问。</string>
     <string name="star_ask_yes">点星标</string>
     <string name="star_ask_no">不用了</string>
+    <string name="translate_format_outdated">内置翻译引擎已过期，更新 Tentako 后即可继续翻译</string>
     <string name="translate_packs">语言包</string>
     <string name="translate_packs_summary">下载语言包，无需联网即可翻译</string>
     <string name="translate_packs_all">下载全部语言</string>

@@ -201,6 +201,7 @@ object Translations {
                 } ?: Snack(R.string.translate_failed)
             }
         }
+        TranslationFailed.Reason.FORMAT -> Snack(R.string.translate_format_outdated)
         TranslationFailed.Reason.UNREACHABLE -> Snack(R.string.translate_unreachable, action = R.string.translate_open) {
             awaitingReturn = true
             Translators.openOffline(AppGraph.context)

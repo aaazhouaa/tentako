@@ -13,24 +13,27 @@ import okhttp3.OkHttpClient
 import okhttp3.Request
 import java.io.File
 import java.io.FileOutputStream
+import java.io.IOException
 import java.util.concurrent.TimeUnit
 import java.util.zip.GZIPInputStream
+
+/** A pack was downloaded but its contents are not in the format this build understands. */
+class PackFormatMismatch(message: String) : IOException(message)
 
 /**
  * Manages tinytranslate model packs on disk.
  *
- * Layout under [dir] (filesDir/tinytranslate):
- *   core.ttpack          – 25 MB, shared by all pairs
- *   <lang>.ttpack        – ~3.5 MB per language (embeddings)
- *   <lang>_in.ttpack     – ~7 MB (source encoder layers)
- *   <lang>_out.ttpack    – ~7 MB (target decoder layers)
+ * Layout under [dir] (filesDir/tinytranslate), names come from [PackCatalog]:
+ *   core.ttpack          - shared by all pairs, downloaded once
+ *   <lang>.ttpack        - embeddings, used by both encoder and decoder
+ *   <lang>_in.ttpack     - source encoder layers
+ *   <lang>_out.ttpack    - target decoder layers
  *
- * Downloads come from GitHub raw, decompressed and written atomically.
+ * Files are downloaded from [PackCatalog.baseUrl], unpacked and written atomically,
+ * then checked against the pack format the native library was built for.
  */
 object Packs {
     private val dir: File get() = File(AppGraph.context.filesDir, "tinytranslate")
-
-    private const val BASE_URL = "https://raw.githubusercontent.com/dkaraush/tinytranslate/main/models"
 
     // dedicated client: no GitHub rate-limit interceptors, longer timeouts for large files
     private val http: OkHttpClient by lazy {
@@ -48,7 +51,7 @@ object Packs {
     val progress: StateFlow<Map<String, Progress>> = _progress.asStateFlow()
 
     private val _installed = MutableStateFlow<Set<String>>(emptySet())
-    /** Set of installed language codes plus "core" when core is present. */
+    /** Installed language codes, plus "core" when the shared part is present. */
     val installed: StateFlow<Set<String>> = _installed.asStateFlow()
 
     private val jobs = mutableMapOf<String, Job>()
@@ -60,9 +63,9 @@ object Packs {
     private fun scanInstalled(): Set<String> {
         val d = dir.takeIf { it.isDirectory } ?: return emptySet()
         val result = mutableSetOf<String>()
-        if (File(d, "core.ttpack").exists()) result += "core"
-        for (pack in Languages.all) {
-            if (File(d, "${pack.code}.ttpack").exists()) result += pack.code
+        if (File(d, coreName()).exists()) result += "core"
+        for (pack in PackCatalog.all) {
+            if (File(d, embName(pack.code)).exists()) result += pack.code
         }
         return result
     }
@@ -70,26 +73,42 @@ object Packs {
     fun isInstalled(lang: String): Boolean = lang in _installed.value
     fun coreInstalled(): Boolean = isInstalled("core")
 
+    // --- names ----------------------------------------------------------------
+
+    private fun nameOf(file: String) = PackCatalog.installedName(file)
+
+    private fun coreName() = nameOf(PackCatalog.coreFile)
+
+    private fun embName(code: String): String {
+        val entry = PackCatalog.entry(code)
+        return if (entry != null) nameOf(entry.emb.file) else "$code.ttpack"
+    }
+
+    private fun encoderName(code: String): String {
+        val entry = PackCatalog.entry(code)
+        return if (entry != null) nameOf(entry.encoder.file) else "${code}_in.ttpack"
+    }
+
+    private fun decoderName(code: String): String {
+        val entry = PackCatalog.entry(code)
+        return if (entry != null) nameOf(entry.decoder.file) else "${code}_out.ttpack"
+    }
+
     // --- ensure a pair is ready -----------------------------------------------
 
     /**
-     * Ensure core + src + tgt packs are present.
-     * Downloads anything missing, decompresses, and returns true when everything is on disk.
-     * Throws on network error; caller decides whether to show a snack.
+     * Ensure core + both languages are present, downloading whatever is missing.
+     * Returns true when everything is on disk and loadable.
      */
     suspend fun ensure(src: String, tgt: String): Boolean = withContext(Dispatchers.IO) {
         dir.mkdirs()
-        if (!coreInstalled()) download("core", "core.ttpack.gz", Languages.CORE_BYTES)
-        val srcPack = Languages.find(src) ?: return@withContext false
-        val tgtPack = Languages.find(tgt) ?: return@withContext false
-        if (!isInstalled(src)) {
-            download(src, "${src}.ttpack.gz", srcPack.embBytes)
-        }
-        download("${src}_in", "${src}_in.ttpack.gz", srcPack.inBytes)
-        if (!isInstalled(tgt)) {
-            download(tgt, "${tgt}.ttpack.gz", tgtPack.embBytes)
-        }
-        download("${tgt}_out", "${tgt}_out.ttpack.gz", tgtPack.outBytes)
+        val srcEntry = PackCatalog.entry(src) ?: return@withContext false
+        val tgtEntry = PackCatalog.entry(tgt) ?: return@withContext false
+        if (!coreInstalled()) download("core", PackCatalog.coreFile, PackCatalog.coreBytes)
+        if (!isInstalled(src)) download(src, srcEntry.emb.file, srcEntry.emb.bytes)
+        download("${src}_in", srcEntry.encoder.file, srcEntry.encoder.bytes)
+        if (!isInstalled(tgt)) download(tgt, tgtEntry.emb.file, tgtEntry.emb.bytes)
+        download("${tgt}_out", tgtEntry.decoder.file, tgtEntry.decoder.bytes)
         _installed.update { it + setOf("core", src, tgt) }
         true
     }
@@ -101,11 +120,11 @@ object Packs {
         jobs[code] = AppGraph.scope.launch(Dispatchers.IO) {
             try {
                 dir.mkdirs()
-                val pack = Languages.find(code) ?: return@launch
-                if (!coreInstalled()) download("core", "core.ttpack.gz", Languages.CORE_BYTES)
-                if (!isInstalled(code)) download(code, "${code}.ttpack.gz", pack.embBytes)
-                download("${code}_in", "${code}_in.ttpack.gz", pack.inBytes)
-                download("${code}_out", "${code}_out.ttpack.gz", pack.outBytes)
+                val entry = PackCatalog.entry(code) ?: return@launch
+                if (!coreInstalled()) download("core", PackCatalog.coreFile, PackCatalog.coreBytes)
+                if (!isInstalled(code)) download(code, entry.emb.file, entry.emb.bytes)
+                download("${code}_in", entry.encoder.file, entry.encoder.bytes)
+                download("${code}_out", entry.decoder.file, entry.decoder.bytes)
                 _installed.update { it + setOf("core", code) }
             } finally {
                 jobs -= code
@@ -121,20 +140,18 @@ object Packs {
 
     fun removeLang(code: String) {
         cancelDownload(code)
-        listOf("${code}.ttpack", "${code}_in.ttpack", "${code}_out.ttpack").forEach {
-            File(dir, it).delete()
-        }
+        listOf(embName(code), encoderName(code), decoderName(code)).forEach { File(dir, it).delete() }
         _installed.update { it - code }
-        // if no languages remain, also wipe core to reclaim 25 MB
+        // nothing left to translate with: reclaim the shared part too
         if (_installed.value.none { it != "core" }) {
-            File(dir, "core.ttpack").delete()
+            File(dir, coreName()).delete()
             _installed.update { it - "core" }
         }
     }
 
-    /** Download all 82 languages. Caller should confirm on metered connections. */
+    /** Download every language of the catalog. */
     fun downloadAll() {
-        for (pack in Languages.all) {
+        for (pack in PackCatalog.all) {
             if (!isInstalled(pack.code)) downloadLang(pack.code)
         }
     }
@@ -143,38 +160,55 @@ object Packs {
         for (code in jobs.keys.toList()) cancelDownload(code)
     }
 
-    // --- core download helper -------------------------------------------------
+    // --- download -------------------------------------------------------------
 
-    /** Download [fileName] from BASE_URL, decompress, write atomically to [dir]/[destName]. */
+    /** Download [fileName] from the catalog's base URL, unpack it and write it atomically. */
     private fun download(key: String, fileName: String, compressedSize: Long) {
-        val dest = File(dir, fileName.removeSuffix(".gz"))
+        val dest = File(dir, nameOf(fileName))
         if (dest.exists()) return
 
-        val url = "$BASE_URL/$fileName"
-        val req = Request.Builder().url(url).build()
-        http.newCall(req).execute().use { resp ->
-            if (!resp.isSuccessful) throw java.io.IOException("HTTP ${resp.code} for $url")
-            val body = resp.body ?: throw java.io.IOException("Empty body for $url")
+        val url = "${PackCatalog.baseUrl}/$fileName"
+        val request = Request.Builder().url(url).build()
+        http.newCall(request).execute().use { response ->
+            if (!response.isSuccessful) throw IOException("HTTP ${response.code} for $url")
+            val body = response.body ?: throw IOException("Empty body for $url")
             val tmp = File(dir, "${dest.name}.tmp")
             var written = 0L
-            GZIPInputStream(body.byteStream()).use { gz ->
-                FileOutputStream(tmp).use { out ->
-                    val buf = ByteArray(65536)
-                    var n: Int
-                    while (gz.read(buf).also { n = it } != -1) {
-                        out.write(buf, 0, n)
-                        written += n
-                        _progress.update { map ->
-                            val p = map[key]?.copy(bytes = written) ?: Progress(key, written, compressedSize)
-                            map + (key to p)
+            try {
+                GZIPInputStream(body.byteStream()).use { gz ->
+                    FileOutputStream(tmp).use { out ->
+                        val buffer = ByteArray(65_536)
+                        var read: Int
+                        while (gz.read(buffer).also { read = it } != -1) {
+                            out.write(buffer, 0, read)
+                            written += read
+                            _progress.update { map ->
+                                map + (key to (map[key]?.copy(bytes = written) ?: Progress(key, written, compressedSize)))
+                            }
                         }
                     }
                 }
-            }
-            if (!tmp.renameTo(dest)) {
+                checkFormat(tmp)
+                if (!tmp.renameTo(dest)) throw IOException("Could not finalize $dest")
+            } catch (e: IOException) {
                 tmp.delete()
-                throw java.io.IOException("Could not finalize $dest")
+                throw e
             }
+        }
+    }
+
+    /**
+     * Refuse packs whose container version this build does not know.
+     * Without this an upstream format change would silently store files the native
+     * library can never load, and the user would be told to download them again.
+     */
+    private fun checkFormat(file: File) {
+        val expected = PackCatalog.packFormat
+        if (expected.isEmpty()) throw PackFormatMismatch("pack catalog has no format")
+        val header = ByteArray(expected.length)
+        val read = file.inputStream().use { it.read(header) }
+        if (read < header.size || String(header, Charsets.US_ASCII) != expected) {
+            throw PackFormatMismatch("$file is not $expected")
         }
     }
 }

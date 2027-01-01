@@ -446,6 +446,7 @@
     <string name="star_ask_text">Tentako ist kostenlos, und durch Sterne finden es andere. Egal was du tippst, die Frage kommt nicht wieder.</string>
     <string name="star_ask_yes">Stern geben</string>
     <string name="star_ask_no">Nein danke</string>
+    <string name="translate_format_outdated">Die eingebaute Übersetzung ist veraltet. Aktualisiere Tentako, um wieder zu übersetzen</string>
     <string name="translate_packs">Sprachpakete</string>
     <string name="translate_packs_summary">Sprachen herunterladen, um ohne Internetverbindung zu übersetzen</string>
     <string name="translate_packs_all">Alle Sprachen herunterladen</string>

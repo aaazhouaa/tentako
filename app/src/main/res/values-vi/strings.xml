@@ -437,6 +437,7 @@
     <string name="star_ask_text">Tentako miễn phí, và sao giúp người khác tìm thấy ứng dụng. Dù bạn chọn gì, câu hỏi này sẽ không hiện lại.</string>
     <string name="star_ask_yes">Tặng sao</string>
     <string name="star_ask_no">Không, cảm ơn</string>
+    <string name="translate_format_outdated">Bộ dịch tích hợp đã lỗi thời. Cập nhật Tentako để dịch lại</string>
     <string name="translate_packs">Gói ngôn ngữ</string>
     <string name="translate_packs_summary">Tải gói ngôn ngữ để dịch mà không cần kết nối internet</string>
     <string name="translate_packs_all">Tải tất cả ngôn ngữ</string>

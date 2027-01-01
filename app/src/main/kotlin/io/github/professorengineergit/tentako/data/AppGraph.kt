@@ -67,6 +67,9 @@ object AppGraph {
         offline = io.github.professorengineergit.tentako.features.repos.OfflineRepos(File(context.filesDir, "offline"), { account })
         outbox = Outbox(context, api, scope, accountApi = { apiFor(it) }, active = { account }, serverAhead = { limits.ahead })
         account?.let { outbox.adopt(it) }
+        // built-in translation engine: which packs exist, and what the catalog expects
+        io.github.professorengineergit.tentako.features.translate.PackCatalog.load(context)
+        io.github.professorengineergit.tentako.features.translate.Packs.init()
 
         scope.launch {
             outbox.refused.collect { item ->

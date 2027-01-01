@@ -20,6 +20,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.TimeoutCancellationException
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeout
+import java.io.IOException
 import java.util.Locale
 
 /** an app on this phone that translates. [inPlace] = it hands the text back, the others open on top */
@@ -31,7 +32,10 @@ data class Translator(val packageName: String, val label: String, val activity: 
 /** [why]: what the translator itself says about it */
 class TranslationFailed(val reason: Reason, val language: String? = null, val why: String? = null) : Exception() {
     /** UNREACHABLE: it could not be started, or never answered */
-    enum class Reason { NO_LANGUAGE, NOT_LOADED, SAME, UNREACHABLE, FAILED }
+    enum class Reason { NO_LANGUAGE, NOT_LOADED, FORMAT, SAME, UNREACHABLE, FAILED }
+
+    /** another translator may still manage, for reasons that are about this engine only */
+    val fallbackAllowed: Boolean get() = reason == Reason.FORMAT || reason == Reason.FAILED || reason == Reason.UNREACHABLE
 }
 
 object Translators {
@@ -45,10 +49,13 @@ object Translators {
     private const val ACTION_TRANSLATE = "android.intent.action.TRANSLATE"
 
     /** Languages the built-in engine knows; Offline Translator knows a subset of these */
-    private val builtInLanguages: List<String> = Languages.all.map { it.code }
+    private val builtInLanguages: List<String> get() = PackCatalog.all.map { it.code }
 
-    /** All languages any in-place translator can target (union of built-in + Offline Translator) */
-    val languages: List<String> get() = if (TinyEngine.available) builtInLanguages else offlineLanguages
+    /** true when the built-in engine can be offered: library loaded and catalog readable */
+    private val builtInReady: Boolean get() = TinyEngine.available && PackCatalog.ready
+
+    /** All languages an in-place translator can target */
+    val languages: List<String> get() = if (builtInReady) builtInLanguages else offlineLanguages
 
     /** what Offline Translator can translate into */
     private val offlineLanguages = listOf(
@@ -59,16 +66,10 @@ object Translators {
     /** [chosen] is a setting, empty = the language of the app */
     fun target(chosen: String, app: Locale): String = chosen.ifEmpty { app.language.takeIf { it in languages } ?: "en" }
 
-    /** [chosen] is a setting, empty = language of the app; filters to built-in engine's languages when it is active */
-    fun targetForEngine(chosen: String, app: Locale, translator: Translator?): String {
-        val langs = if (translator?.isBuiltIn == true) builtInLanguages else offlineLanguages
-        return chosen.ifEmpty { app.language.takeIf { it in langs } ?: "en" }
-    }
-
     fun installed(context: Context): List<Translator> {
         val pm = context.packageManager
-        // built-in engine comes first when the native library loaded successfully
-        val builtIn = if (TinyEngine.available) Translator(BUILT_IN, context.getString(android.R.string.unknownName).let { "Tentako Translate" }) else null
+        // built-in engine comes first when the native library and its catalog are there
+        val builtIn = if (builtInReady) Translator(BUILT_IN, "Tentako Translate") else null
         val offline = runCatching { pm.getApplicationInfo(OFFLINE, 0) }.getOrNull()?.takeIf { it.enabled }?.let { Translator(OFFLINE, pm.getApplicationLabel(it).toString()) }
         val others = listOf(ACTION_TRANSLATE, Intent.ACTION_PROCESS_TEXT).flatMap { action ->
             val intent = Intent(action).apply { if (action == Intent.ACTION_PROCESS_TEXT) type = "text/plain" }
@@ -146,35 +147,52 @@ object Translators {
     /** one text per entry, in the same order */
     suspend fun translate(texts: List<String>, from: String?, to: String, translator: Translator? = null): List<String> {
         if (texts.isEmpty()) return texts
-        // route to built-in engine when it is selected or auto-chosen
         val active = translator ?: installed(AppGraph.context).let { choose(it, AppGraph.settings.value.translateWith) }
-        if (active?.isBuiltIn == true) {
-            return translateBuiltIn(texts, from, to)
-        }
+        if (active?.isBuiltIn != true) return translateInApp(texts, from, to)
         try {
-            return connected { service ->
-                chunks(texts).flatMap { chunk ->
-                    val lines = service.ask(chunk.joinToString("\n"), from, to).split('\n')
-                    // a translator that joins or splits lines gets them one at a time
-                    if (lines.size == chunk.size) lines else chunk.map { service.ask(it, from, to).replace('\n', ' ') }
-                }
-            }
+            return translateBuiltIn(texts, from, to)
         } catch (e: TranslationFailed) {
-            // the missing language is the source we detected, the service only knows its display name
-            if (e.reason == TranslationFailed.Reason.NOT_LOADED) {
-                val code = from ?: e.language?.let(::codeOf)
-                if (code != null && code != e.language) throw TranslationFailed(e.reason, code, e.why)
+            // the built-in engine cannot do it here (missing library, unreadable or outdated pack):
+            // another translator that works on the phone may still manage
+            if (!e.fallbackAllowed) throw e
+            val fallback = try {
+                translateInApp(texts, from, to)
+            } catch (_: TranslationFailed) {
+                null
             }
-            throw e
+            return fallback ?: throw e
         }
+    }
+
+    /** the app on this phone, asked over its service */
+    private suspend fun translateInApp(texts: List<String>, from: String?, to: String): List<String> = try {
+        connected { service ->
+            chunks(texts).flatMap { chunk ->
+                val lines = service.ask(chunk.joinToString("\n"), from, to).split('\n')
+                // a translator that joins or splits lines gets them one at a time
+                if (lines.size == chunk.size) lines else chunk.map { service.ask(it, from, to).replace('\n', ' ') }
+            }
+        }
+    } catch (e: TranslationFailed) {
+        // the missing language is the source we detected, the service only knows its display name
+        if (e.reason == TranslationFailed.Reason.NOT_LOADED) {
+            val code = from ?: e.language?.let(::codeOf)
+            if (code != null && code != e.language) throw TranslationFailed(e.reason, code, e.why)
+        }
+        throw e
     }
 
     private suspend fun translateBuiltIn(texts: List<String>, from: String?, to: String): List<String> {
         val src = from ?: languageOf(texts.joinToString("\n")) ?: throw TranslationFailed(TranslationFailed.Reason.NO_LANGUAGE)
         if (src == to) throw TranslationFailed(TranslationFailed.Reason.SAME)
-        if (!Languages.contains(src) || !Languages.contains(to)) throw TranslationFailed(TranslationFailed.Reason.NOT_LOADED, to)
-        // ensure packs are on disk; throws IOException on network failure
-        Packs.ensure(src, to)
+        if (!PackCatalog.contains(src) || !PackCatalog.contains(to)) throw TranslationFailed(TranslationFailed.Reason.NOT_LOADED, to)
+        try {
+            Packs.ensure(src, to)
+        } catch (e: PackFormatMismatch) {
+            throw TranslationFailed(TranslationFailed.Reason.FORMAT, why = e.message)
+        } catch (e: IOException) {
+            throw TranslationFailed(TranslationFailed.Reason.FAILED, why = e.message)
+        }
         return texts.map { TinyEngine.translate(it, src, to) }
     }
 

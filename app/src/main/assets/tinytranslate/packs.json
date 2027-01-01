@@ -1,0 +1,1241 @@
+{
+ "version": 1,
+ "packFormat": "TTPACK03",
+ "baseUrl": "https://raw.githubusercontent.com/aaazhouaa/tinytranslate/7a5531ca12c0712394664dd7dc9f94d888c9a6c5/models",
+ "core": {
+  "file": "core.ttpack.gz",
+  "bytes": 25417297
+ },
+ "languages": [
+  {
+   "code": "af",
+   "emb": {
+    "file": "af.ttpack.gz",
+    "bytes": 3378230
+   },
+   "encoder": {
+    "file": "af_in.ttpack.gz",
+    "bytes": 7003444
+   },
+   "decoder": {
+    "file": "af_out.ttpack.gz",
+    "bytes": 7457792
+   }
+  },
+  {
+   "code": "am",
+   "emb": {
+    "file": "am.ttpack.gz",
+    "bytes": 3388488
+   },
+   "encoder": {
+    "file": "am_in.ttpack.gz",
+    "bytes": 7004920
+   },
+   "decoder": {
+    "file": "am_out.ttpack.gz",
+    "bytes": 7455979
+   }
+  },
+  {
+   "code": "ar",
+   "emb": {
+    "file": "ar.ttpack.gz",
+    "bytes": 3380796
+   },
+   "encoder": {
+    "file": "ar_in.ttpack.gz",
+    "bytes": 7006533
+   },
+   "decoder": {
+    "file": "ar_out.ttpack.gz",
+    "bytes": 7463199
+   }
+  },
+  {
+   "code": "as",
+   "emb": {
+    "file": "as.ttpack.gz",
+    "bytes": 3391238
+   },
+   "encoder": {
+    "file": "as_in.ttpack.gz",
+    "bytes": 6992767
+   },
+   "decoder": {
+    "file": "as_out.ttpack.gz",
+    "bytes": 7397627
+   }
+  },
+  {
+   "code": "az",
+   "emb": {
+    "file": "az.ttpack.gz",
+    "bytes": 3396273
+   },
+   "encoder": {
+    "file": "az_in.ttpack.gz",
+    "bytes": 7009167
+   },
+   "decoder": {
+    "file": "az_out.ttpack.gz",
+    "bytes": 7399683
+   }
+  },
+  {
+   "code": "ba",
+   "emb": {
+    "file": "ba.ttpack.gz",
+    "bytes": 3404025
+   },
+   "encoder": {
+    "file": "ba_in.ttpack.gz",
+    "bytes": 6998651
+   },
+   "decoder": {
+    "file": "ba_out.ttpack.gz",
+    "bytes": 7395407
+   }
+  },
+  {
+   "code": "be",
+   "emb": {
+    "file": "be.ttpack.gz",
+    "bytes": 3406675
+   },
+   "encoder": {
+    "file": "be_in.ttpack.gz",
+    "bytes": 7012569
+   },
+   "decoder": {
+    "file": "be_out.ttpack.gz",
+    "bytes": 7441474
+   }
+  },
+  {
+   "code": "bg",
+   "emb": {
+    "file": "bg.ttpack.gz",
+    "bytes": 3399875
+   },
+   "encoder": {
+    "file": "bg_in.ttpack.gz",
+    "bytes": 7016825
+   },
+   "decoder": {
+    "file": "bg_out.ttpack.gz",
+    "bytes": 7441896
+   }
+  },
+  {
+   "code": "bn",
+   "emb": {
+    "file": "bn.ttpack.gz",
+    "bytes": 3404511
+   },
+   "encoder": {
+    "file": "bn_in.ttpack.gz",
+    "bytes": 7002511
+   },
+   "decoder": {
+    "file": "bn_out.ttpack.gz",
+    "bytes": 7400232
+   }
+  },
+  {
+   "code": "bs",
+   "emb": {
+    "file": "bs.ttpack.gz",
+    "bytes": 3387367
+   },
+   "encoder": {
+    "file": "bs_in.ttpack.gz",
+    "bytes": 7009348
+   },
+   "decoder": {
+    "file": "bs_out.ttpack.gz",
+    "bytes": 7440872
+   }
+  },
+  {
+   "code": "ca",
+   "emb": {
+    "file": "ca.ttpack.gz",
+    "bytes": 3379207
+   },
+   "encoder": {
+    "file": "ca_in.ttpack.gz",
+    "bytes": 7015160
+   },
+   "decoder": {
+    "file": "ca_out.ttpack.gz",
+    "bytes": 7456974
+   }
+  },
+  {
+   "code": "cs",
+   "emb": {
+    "file": "cs.ttpack.gz",
+    "bytes": 3387294
+   },
+   "encoder": {
+    "file": "cs_in.ttpack.gz",
+    "bytes": 7015393
+   },
+   "decoder": {
+    "file": "cs_out.ttpack.gz",
+    "bytes": 7442849
+   }
+  },
+  {
+   "code": "cy",
+   "emb": {
+    "file": "cy.ttpack.gz",
+    "bytes": 3378920
+   },
+   "encoder": {
+    "file": "cy_in.ttpack.gz",
+    "bytes": 6991859
+   },
+   "decoder": {
+    "file": "cy_out.ttpack.gz",
+    "bytes": 7419051
+   }
+  },
+  {
+   "code": "da",
+   "emb": {
+    "file": "da.ttpack.gz",
+    "bytes": 3382438
+   },
+   "encoder": {
+    "file": "da_in.ttpack.gz",
+    "bytes": 7010287
+   },
+   "decoder": {
+    "file": "da_out.ttpack.gz",
+    "bytes": 7458005
+   }
+  },
+  {
+   "code": "de",
+   "emb": {
+    "file": "de.ttpack.gz",
+    "bytes": 3385888
+   },
+   "encoder": {
+    "file": "de_in.ttpack.gz",
+    "bytes": 7011897
+   },
+   "decoder": {
+    "file": "de_out.ttpack.gz",
+    "bytes": 7467510
+   }
+  },
+  {
+   "code": "el",
+   "emb": {
+    "file": "el.ttpack.gz",
+    "bytes": 3399769
+   },
+   "encoder": {
+    "file": "el_in.ttpack.gz",
+    "bytes": 7019115
+   },
+   "decoder": {
+    "file": "el_out.ttpack.gz",
+    "bytes": 7450839
+   }
+  },
+  {
+   "code": "en",
+   "emb": {
+    "file": "en.ttpack.gz",
+    "bytes": 3379341
+   },
+   "encoder": {
+    "file": "en_in.ttpack.gz",
+    "bytes": 7045355
+   },
+   "decoder": {
+    "file": "en_out.ttpack.gz",
+    "bytes": 7479962
+   }
+  },
+  {
+   "code": "es",
+   "emb": {
+    "file": "es.ttpack.gz",
+    "bytes": 3374850
+   },
+   "encoder": {
+    "file": "es_in.ttpack.gz",
+    "bytes": 7002879
+   },
+   "decoder": {
+    "file": "es_out.ttpack.gz",
+    "bytes": 7457022
+   }
+  },
+  {
+   "code": "et",
+   "emb": {
+    "file": "et.ttpack.gz",
+    "bytes": 3384703
+   },
+   "encoder": {
+    "file": "et_in.ttpack.gz",
+    "bytes": 7004381
+   },
+   "decoder": {
+    "file": "et_out.ttpack.gz",
+    "bytes": 7453188
+   }
+  },
+  {
+   "code": "fa",
+   "emb": {
+    "file": "fa.ttpack.gz",
+    "bytes": 3387800
+   },
+   "encoder": {
+    "file": "fa_in.ttpack.gz",
+    "bytes": 6999241
+   },
+   "decoder": {
+    "file": "fa_out.ttpack.gz",
+    "bytes": 7398815
+   }
+  },
+  {
+   "code": "fi",
+   "emb": {
+    "file": "fi.ttpack.gz",
+    "bytes": 3385707
+   },
+   "encoder": {
+    "file": "fi_in.ttpack.gz",
+    "bytes": 7011030
+   },
+   "decoder": {
+    "file": "fi_out.ttpack.gz",
+    "bytes": 7457436
+   }
+  },
+  {
+   "code": "fr",
+   "emb": {
+    "file": "fr.ttpack.gz",
+    "bytes": 3375121
+   },
+   "encoder": {
+    "file": "fr_in.ttpack.gz",
+    "bytes": 7010033
+   },
+   "decoder": {
+    "file": "fr_out.ttpack.gz",
+    "bytes": 7452482
+   }
+  },
+  {
+   "code": "gl",
+   "emb": {
+    "file": "gl.ttpack.gz",
+    "bytes": 3377528
+   },
+   "encoder": {
+    "file": "gl_in.ttpack.gz",
+    "bytes": 7003343
+   },
+   "decoder": {
+    "file": "gl_out.ttpack.gz",
+    "bytes": 7451432
+   }
+  },
+  {
+   "code": "gu",
+   "emb": {
+    "file": "gu.ttpack.gz",
+    "bytes": 3392050
+   },
+   "encoder": {
+    "file": "gu_in.ttpack.gz",
+    "bytes": 6988932
+   },
+   "decoder": {
+    "file": "gu_out.ttpack.gz",
+    "bytes": 7436269
+   }
+  },
+  {
+   "code": "he",
+   "emb": {
+    "file": "he.ttpack.gz",
+    "bytes": 3377565
+   },
+   "encoder": {
+    "file": "he_in.ttpack.gz",
+    "bytes": 7016354
+   },
+   "decoder": {
+    "file": "he_out.ttpack.gz",
+    "bytes": 7461136
+   }
+  },
+  {
+   "code": "hi",
+   "emb": {
+    "file": "hi.ttpack.gz",
+    "bytes": 3403029
+   },
+   "encoder": {
+    "file": "hi_in.ttpack.gz",
+    "bytes": 7006245
+   },
+   "decoder": {
+    "file": "hi_out.ttpack.gz",
+    "bytes": 7438581
+   }
+  },
+  {
+   "code": "hr",
+   "emb": {
+    "file": "hr.ttpack.gz",
+    "bytes": 3382127
+   },
+   "encoder": {
+    "file": "hr_in.ttpack.gz",
+    "bytes": 7006960
+   },
+   "decoder": {
+    "file": "hr_out.ttpack.gz",
+    "bytes": 7440552
+   }
+  },
+  {
+   "code": "hu",
+   "emb": {
+    "file": "hu.ttpack.gz",
+    "bytes": 3393430
+   },
+   "encoder": {
+    "file": "hu_in.ttpack.gz",
+    "bytes": 7015104
+   },
+   "decoder": {
+    "file": "hu_out.ttpack.gz",
+    "bytes": 7460499
+   }
+  },
+  {
+   "code": "hy",
+   "emb": {
+    "file": "hy.ttpack.gz",
+    "bytes": 3405815
+   },
+   "encoder": {
+    "file": "hy_in.ttpack.gz",
+    "bytes": 6992563
+   },
+   "decoder": {
+    "file": "hy_out.ttpack.gz",
+    "bytes": 7440826
+   }
+  },
+  {
+   "code": "id",
+   "emb": {
+    "file": "id.ttpack.gz",
+    "bytes": 3374128
+   },
+   "encoder": {
+    "file": "id_in.ttpack.gz",
+    "bytes": 7006154
+   },
+   "decoder": {
+    "file": "id_out.ttpack.gz",
+    "bytes": 7401209
+   }
+  },
+  {
+   "code": "is",
+   "emb": {
+    "file": "is.ttpack.gz",
+    "bytes": 3386910
+   },
+   "encoder": {
+    "file": "is_in.ttpack.gz",
+    "bytes": 7007167
+   },
+   "decoder": {
+    "file": "is_out.ttpack.gz",
+    "bytes": 7455732
+   }
+  },
+  {
+   "code": "it",
+   "emb": {
+    "file": "it.ttpack.gz",
+    "bytes": 3382260
+   },
+   "encoder": {
+    "file": "it_in.ttpack.gz",
+    "bytes": 7019381
+   },
+   "decoder": {
+    "file": "it_out.ttpack.gz",
+    "bytes": 7459229
+   }
+  },
+  {
+   "code": "ja",
+   "emb": {
+    "file": "ja.ttpack.gz",
+    "bytes": 3390188
+   },
+   "encoder": {
+    "file": "ja_in.ttpack.gz",
+    "bytes": 7017503
+   },
+   "decoder": {
+    "file": "ja_out.ttpack.gz",
+    "bytes": 7403329
+   }
+  },
+  {
+   "code": "jv",
+   "emb": {
+    "file": "jv.ttpack.gz",
+    "bytes": 3369059
+   },
+   "encoder": {
+    "file": "jv_in.ttpack.gz",
+    "bytes": 6999443
+   },
+   "decoder": {
+    "file": "jv_out.ttpack.gz",
+    "bytes": 7398668
+   }
+  },
+  {
+   "code": "ka",
+   "emb": {
+    "file": "ka.ttpack.gz",
+    "bytes": 3402812
+   },
+   "encoder": {
+    "file": "ka_in.ttpack.gz",
+    "bytes": 6993384
+   },
+   "decoder": {
+    "file": "ka_out.ttpack.gz",
+    "bytes": 7437504
+   }
+  },
+  {
+   "code": "kk",
+   "emb": {
+    "file": "kk.ttpack.gz",
+    "bytes": 3404135
+   },
+   "encoder": {
+    "file": "kk_in.ttpack.gz",
+    "bytes": 7006090
+   },
+   "decoder": {
+    "file": "kk_out.ttpack.gz",
+    "bytes": 7400285
+   }
+  },
+  {
+   "code": "km",
+   "emb": {
+    "file": "km.ttpack.gz",
+    "bytes": 3419899
+   },
+   "encoder": {
+    "file": "km_in.ttpack.gz",
+    "bytes": 7005980
+   },
+   "decoder": {
+    "file": "km_out.ttpack.gz",
+    "bytes": 7436735
+   }
+  },
+  {
+   "code": "kn",
+   "emb": {
+    "file": "kn.ttpack.gz",
+    "bytes": 3396591
+   },
+   "encoder": {
+    "file": "kn_in.ttpack.gz",
+    "bytes": 6993443
+   },
+   "decoder": {
+    "file": "kn_out.ttpack.gz",
+    "bytes": 7398539
+   }
+  },
+  {
+   "code": "ko",
+   "emb": {
+    "file": "ko.ttpack.gz",
+    "bytes": 3385690
+   },
+   "encoder": {
+    "file": "ko_in.ttpack.gz",
+    "bytes": 6992363
+   },
+   "decoder": {
+    "file": "ko_out.ttpack.gz",
+    "bytes": 7397950
+   }
+  },
+  {
+   "code": "ku",
+   "emb": {
+    "file": "ku.ttpack.gz",
+    "bytes": 3394550
+   },
+   "encoder": {
+    "file": "ku_in.ttpack.gz",
+    "bytes": 6996873
+   },
+   "decoder": {
+    "file": "ku_out.ttpack.gz",
+    "bytes": 7399638
+   }
+  },
+  {
+   "code": "ky",
+   "emb": {
+    "file": "ky.ttpack.gz",
+    "bytes": 3408270
+   },
+   "encoder": {
+    "file": "ky_in.ttpack.gz",
+    "bytes": 7010168
+   },
+   "decoder": {
+    "file": "ky_out.ttpack.gz",
+    "bytes": 7398709
+   }
+  },
+  {
+   "code": "lo",
+   "emb": {
+    "file": "lo.ttpack.gz",
+    "bytes": 3415249
+   },
+   "encoder": {
+    "file": "lo_in.ttpack.gz",
+    "bytes": 6996360
+   },
+   "decoder": {
+    "file": "lo_out.ttpack.gz",
+    "bytes": 7429619
+   }
+  },
+  {
+   "code": "lt",
+   "emb": {
+    "file": "lt.ttpack.gz",
+    "bytes": 3385021
+   },
+   "encoder": {
+    "file": "lt_in.ttpack.gz",
+    "bytes": 7009186
+   },
+   "decoder": {
+    "file": "lt_out.ttpack.gz",
+    "bytes": 7440323
+   }
+  },
+  {
+   "code": "lv",
+   "emb": {
+    "file": "lv.ttpack.gz",
+    "bytes": 3386453
+   },
+   "encoder": {
+    "file": "lv_in.ttpack.gz",
+    "bytes": 6991830
+   },
+   "decoder": {
+    "file": "lv_out.ttpack.gz",
+    "bytes": 7439114
+   }
+  },
+  {
+   "code": "mk",
+   "emb": {
+    "file": "mk.ttpack.gz",
+    "bytes": 3401900
+   },
+   "encoder": {
+    "file": "mk_in.ttpack.gz",
+    "bytes": 7001455
+   },
+   "decoder": {
+    "file": "mk_out.ttpack.gz",
+    "bytes": 7437898
+   }
+  },
+  {
+   "code": "ml",
+   "emb": {
+    "file": "ml.ttpack.gz",
+    "bytes": 3395453
+   },
+   "encoder": {
+    "file": "ml_in.ttpack.gz",
+    "bytes": 6999399
+   },
+   "decoder": {
+    "file": "ml_out.ttpack.gz",
+    "bytes": 7398829
+   }
+  },
+  {
+   "code": "mn",
+   "emb": {
+    "file": "mn.ttpack.gz",
+    "bytes": 3391663
+   },
+   "encoder": {
+    "file": "mn_in.ttpack.gz",
+    "bytes": 6980201
+   },
+   "decoder": {
+    "file": "mn_out.ttpack.gz",
+    "bytes": 7438093
+   }
+  },
+  {
+   "code": "mr",
+   "emb": {
+    "file": "mr.ttpack.gz",
+    "bytes": 3401585
+   },
+   "encoder": {
+    "file": "mr_in.ttpack.gz",
+    "bytes": 6991631
+   },
+   "decoder": {
+    "file": "mr_out.ttpack.gz",
+    "bytes": 7438991
+   }
+  },
+  {
+   "code": "ms",
+   "emb": {
+    "file": "ms.ttpack.gz",
+    "bytes": 3374283
+   },
+   "encoder": {
+    "file": "ms_in.ttpack.gz",
+    "bytes": 7012281
+   },
+   "decoder": {
+    "file": "ms_out.ttpack.gz",
+    "bytes": 7399537
+   }
+  },
+  {
+   "code": "mt",
+   "emb": {
+    "file": "mt.ttpack.gz",
+    "bytes": 3383308
+   },
+   "encoder": {
+    "file": "mt_in.ttpack.gz",
+    "bytes": 7009613
+   },
+   "decoder": {
+    "file": "mt_out.ttpack.gz",
+    "bytes": 7460085
+   }
+  },
+  {
+   "code": "my",
+   "emb": {
+    "file": "my.ttpack.gz",
+    "bytes": 3334082
+   },
+   "encoder": {
+    "file": "my_in.ttpack.gz",
+    "bytes": 7050000
+   },
+   "decoder": {
+    "file": "my_out.ttpack.gz",
+    "bytes": 7300000
+   }
+  },
+  {
+   "code": "ne",
+   "emb": {
+    "file": "ne.ttpack.gz",
+    "bytes": 3400000
+   },
+   "encoder": {
+    "file": "ne_in.ttpack.gz",
+    "bytes": 7050000
+   },
+   "decoder": {
+    "file": "ne_out.ttpack.gz",
+    "bytes": 7300000
+   }
+  },
+  {
+   "code": "nl",
+   "emb": {
+    "file": "nl.ttpack.gz",
+    "bytes": 3400000
+   },
+   "encoder": {
+    "file": "nl_in.ttpack.gz",
+    "bytes": 7050000
+   },
+   "decoder": {
+    "file": "nl_out.ttpack.gz",
+    "bytes": 7300000
+   }
+  },
+  {
+   "code": "no",
+   "emb": {
+    "file": "no.ttpack.gz",
+    "bytes": 3400000
+   },
+   "encoder": {
+    "file": "no_in.ttpack.gz",
+    "bytes": 7050000
+   },
+   "decoder": {
+    "file": "no_out.ttpack.gz",
+    "bytes": 7300000
+   }
+  },
+  {
+   "code": "or",
+   "emb": {
+    "file": "or.ttpack.gz",
+    "bytes": 3400000
+   },
+   "encoder": {
+    "file": "or_in.ttpack.gz",
+    "bytes": 7050000
+   },
+   "decoder": {
+    "file": "or_out.ttpack.gz",
+    "bytes": 7300000
+   }
+  },
+  {
+   "code": "pa",
+   "emb": {
+    "file": "pa.ttpack.gz",
+    "bytes": 3400000
+   },
+   "encoder": {
+    "file": "pa_in.ttpack.gz",
+    "bytes": 7050000
+   },
+   "decoder": {
+    "file": "pa_out.ttpack.gz",
+    "bytes": 7300000
+   }
+  },
+  {
+   "code": "pl",
+   "emb": {
+    "file": "pl.ttpack.gz",
+    "bytes": 3400000
+   },
+   "encoder": {
+    "file": "pl_in.ttpack.gz",
+    "bytes": 7050000
+   },
+   "decoder": {
+    "file": "pl_out.ttpack.gz",
+    "bytes": 7300000
+   }
+  },
+  {
+   "code": "ps",
+   "emb": {
+    "file": "ps.ttpack.gz",
+    "bytes": 3400000
+   },
+   "encoder": {
+    "file": "ps_in.ttpack.gz",
+    "bytes": 7050000
+   },
+   "decoder": {
+    "file": "ps_out.ttpack.gz",
+    "bytes": 7300000
+   }
+  },
+  {
+   "code": "pt",
+   "emb": {
+    "file": "pt.ttpack.gz",
+    "bytes": 3400000
+   },
+   "encoder": {
+    "file": "pt_in.ttpack.gz",
+    "bytes": 7050000
+   },
+   "decoder": {
+    "file": "pt_out.ttpack.gz",
+    "bytes": 7300000
+   }
+  },
+  {
+   "code": "ro",
+   "emb": {
+    "file": "ro.ttpack.gz",
+    "bytes": 3400000
+   },
+   "encoder": {
+    "file": "ro_in.ttpack.gz",
+    "bytes": 7050000
+   },
+   "decoder": {
+    "file": "ro_out.ttpack.gz",
+    "bytes": 7300000
+   }
+  },
+  {
+   "code": "ru",
+   "emb": {
+    "file": "ru.ttpack.gz",
+    "bytes": 3400000
+   },
+   "encoder": {
+    "file": "ru_in.ttpack.gz",
+    "bytes": 7050000
+   },
+   "decoder": {
+    "file": "ru_out.ttpack.gz",
+    "bytes": 7300000
+   }
+  },
+  {
+   "code": "si",
+   "emb": {
+    "file": "si.ttpack.gz",
+    "bytes": 3400000
+   },
+   "encoder": {
+    "file": "si_in.ttpack.gz",
+    "bytes": 7050000
+   },
+   "decoder": {
+    "file": "si_out.ttpack.gz",
+    "bytes": 7300000
+   }
+  },
+  {
+   "code": "sk",
+   "emb": {
+    "file": "sk.ttpack.gz",
+    "bytes": 3400000
+   },
+   "encoder": {
+    "file": "sk_in.ttpack.gz",
+    "bytes": 7050000
+   },
+   "decoder": {
+    "file": "sk_out.ttpack.gz",
+    "bytes": 7300000
+   }
+  },
+  {
+   "code": "sl",
+   "emb": {
+    "file": "sl.ttpack.gz",
+    "bytes": 3400000
+   },
+   "encoder": {
+    "file": "sl_in.ttpack.gz",
+    "bytes": 7050000
+   },
+   "decoder": {
+    "file": "sl_out.ttpack.gz",
+    "bytes": 7300000
+   }
+  },
+  {
+   "code": "so",
+   "emb": {
+    "file": "so.ttpack.gz",
+    "bytes": 3400000
+   },
+   "encoder": {
+    "file": "so_in.ttpack.gz",
+    "bytes": 7050000
+   },
+   "decoder": {
+    "file": "so_out.ttpack.gz",
+    "bytes": 7300000
+   }
+  },
+  {
+   "code": "sq",
+   "emb": {
+    "file": "sq.ttpack.gz",
+    "bytes": 3400000
+   },
+   "encoder": {
+    "file": "sq_in.ttpack.gz",
+    "bytes": 7050000
+   },
+   "decoder": {
+    "file": "sq_out.ttpack.gz",
+    "bytes": 7300000
+   }
+  },
+  {
+   "code": "sr",
+   "emb": {
+    "file": "sr.ttpack.gz",
+    "bytes": 3400000
+   },
+   "encoder": {
+    "file": "sr_in.ttpack.gz",
+    "bytes": 7050000
+   },
+   "decoder": {
+    "file": "sr_out.ttpack.gz",
+    "bytes": 7300000
+   }
+  },
+  {
+   "code": "sv",
+   "emb": {
+    "file": "sv.ttpack.gz",
+    "bytes": 3400000
+   },
+   "encoder": {
+    "file": "sv_in.ttpack.gz",
+    "bytes": 7050000
+   },
+   "decoder": {
+    "file": "sv_out.ttpack.gz",
+    "bytes": 7300000
+   }
+  },
+  {
+   "code": "ta",
+   "emb": {
+    "file": "ta.ttpack.gz",
+    "bytes": 3400000
+   },
+   "encoder": {
+    "file": "ta_in.ttpack.gz",
+    "bytes": 7050000
+   },
+   "decoder": {
+    "file": "ta_out.ttpack.gz",
+    "bytes": 7300000
+   }
+  },
+  {
+   "code": "te",
+   "emb": {
+    "file": "te.ttpack.gz",
+    "bytes": 3400000
+   },
+   "encoder": {
+    "file": "te_in.ttpack.gz",
+    "bytes": 7050000
+   },
+   "decoder": {
+    "file": "te_out.ttpack.gz",
+    "bytes": 7300000
+   }
+  },
+  {
+   "code": "tg",
+   "emb": {
+    "file": "tg.ttpack.gz",
+    "bytes": 3400000
+   },
+   "encoder": {
+    "file": "tg_in.ttpack.gz",
+    "bytes": 7050000
+   },
+   "decoder": {
+    "file": "tg_out.ttpack.gz",
+    "bytes": 7300000
+   }
+  },
+  {
+   "code": "th",
+   "emb": {
+    "file": "th.ttpack.gz",
+    "bytes": 3400000
+   },
+   "encoder": {
+    "file": "th_in.ttpack.gz",
+    "bytes": 7050000
+   },
+   "decoder": {
+    "file": "th_out.ttpack.gz",
+    "bytes": 7300000
+   }
+  },
+  {
+   "code": "tk",
+   "emb": {
+    "file": "tk.ttpack.gz",
+    "bytes": 3400000
+   },
+   "encoder": {
+    "file": "tk_in.ttpack.gz",
+    "bytes": 7050000
+   },
+   "decoder": {
+    "file": "tk_out.ttpack.gz",
+    "bytes": 7300000
+   }
+  },
+  {
+   "code": "tl",
+   "emb": {
+    "file": "tl.ttpack.gz",
+    "bytes": 3400000
+   },
+   "encoder": {
+    "file": "tl_in.ttpack.gz",
+    "bytes": 7050000
+   },
+   "decoder": {
+    "file": "tl_out.ttpack.gz",
+    "bytes": 7300000
+   }
+  },
+  {
+   "code": "tr",
+   "emb": {
+    "file": "tr.ttpack.gz",
+    "bytes": 3400000
+   },
+   "encoder": {
+    "file": "tr_in.ttpack.gz",
+    "bytes": 7050000
+   },
+   "decoder": {
+    "file": "tr_out.ttpack.gz",
+    "bytes": 7300000
+   }
+  },
+  {
+   "code": "tt",
+   "emb": {
+    "file": "tt.ttpack.gz",
+    "bytes": 3400000
+   },
+   "encoder": {
+    "file": "tt_in.ttpack.gz",
+    "bytes": 7050000
+   },
+   "decoder": {
+    "file": "tt_out.ttpack.gz",
+    "bytes": 7300000
+   }
+  },
+  {
+   "code": "uk",
+   "emb": {
+    "file": "uk.ttpack.gz",
+    "bytes": 3400000
+   },
+   "encoder": {
+    "file": "uk_in.ttpack.gz",
+    "bytes": 7050000
+   },
+   "decoder": {
+    "file": "uk_out.ttpack.gz",
+    "bytes": 7300000
+   }
+  },
+  {
+   "code": "ur",
+   "emb": {
+    "file": "ur.ttpack.gz",
+    "bytes": 3400000
+   },
+   "encoder": {
+    "file": "ur_in.ttpack.gz",
+    "bytes": 7050000
+   },
+   "decoder": {
+    "file": "ur_out.ttpack.gz",
+    "bytes": 7300000
+   }
+  },
+  {
+   "code": "uz",
+   "emb": {
+    "file": "uz.ttpack.gz",
+    "bytes": 3400000
+   },
+   "encoder": {
+    "file": "uz_in.ttpack.gz",
+    "bytes": 7050000
+   },
+   "decoder": {
+    "file": "uz_out.ttpack.gz",
+    "bytes": 7300000
+   }
+  },
+  {
+   "code": "vi",
+   "emb": {
+    "file": "vi.ttpack.gz",
+    "bytes": 3400000
+   },
+   "encoder": {
+    "file": "vi_in.ttpack.gz",
+    "bytes": 7050000
+   },
+   "decoder": {
+    "file": "vi_out.ttpack.gz",
+    "bytes": 7300000
+   }
+  },
+  {
+   "code": "yue",
+   "emb": {
+    "file": "yue.ttpack.gz",
+    "bytes": 3400000
+   },
+   "encoder": {
+    "file": "yue_in.ttpack.gz",
+    "bytes": 7050000
+   },
+   "decoder": {
+    "file": "yue_out.ttpack.gz",
+    "bytes": 7300000
+   }
+  },
+  {
+   "code": "zh",
+   "emb": {
+    "file": "zh.ttpack.gz",
+    "bytes": 3400000
+   },
+   "encoder": {
+    "file": "zh_in.ttpack.gz",
+    "bytes": 7050000
+   },
+   "decoder": {
+    "file": "zh_out.ttpack.gz",
+    "bytes": 7300000
+   }
+  }
+ ]
+}
