@@ -93,12 +93,33 @@ object Packs {
         _updatePending.value = _outdated.value.isNotEmpty() && ignoredVersion < PackCatalog.modelsVersion
     }
 
-    /** once every language of the previous generation lives in this one, the old folder can go */
-    private fun dropPreviousIfCovered() {
+    /** all three files of [code] are on disk in this generation */
+    private fun isComplete(code: String): Boolean =
+        File(dir, embName(code)).exists() && File(dir, encoderName(code)).exists() && File(dir, decoderName(code)).exists()
+
+    /**
+     * Drop the files of [codes] from the previous generation once this one has them.
+     * Languages still only in the old folder are left alone, so nothing is lost;
+     * the old folder itself goes away when it runs empty.
+     */
+    internal fun dropPreviousFilesFor(codes: Collection<String>) {
         val old = previous() ?: return
-        if (!languagesIn(old).all { it in _installed.value }) return
-        old.deleteRecursively()
-        _outdated.value = emptySet()
+        var changed = false
+        for (code in codes) {
+            if (!isComplete(code)) continue
+            listOf(embName(code), encoderName(code), decoderName(code)).forEach { name ->
+                if (File(old, name).delete()) changed = true
+            }
+        }
+        if (!changed) return
+        val remaining = languagesIn(old)
+        if (remaining.isEmpty()) {
+            // only the shared part or nothing is left: the whole folder can go
+            old.deleteRecursively()
+            _outdated.value = emptySet()
+        } else {
+            _outdated.value = remaining
+        }
         refreshPending()
     }
 
@@ -216,7 +237,7 @@ object Packs {
         if (!isInstalled(tgt)) download(tgt, tgtEntry.emb.file, tgtEntry.emb.bytes)
         download("${tgt}_out", tgtEntry.decoder.file, tgtEntry.decoder.bytes)
         _installed.update { it + setOf("core", src, tgt) }
-        dropPreviousIfCovered()
+        dropPreviousFilesFor(listOf(src, tgt))
         true
     }
 
@@ -233,7 +254,7 @@ object Packs {
                 download("${code}_in", entry.encoder.file, entry.encoder.bytes)
                 download("${code}_out", entry.decoder.file, entry.decoder.bytes)
                 _installed.update { it + setOf("core", code) }
-                dropPreviousIfCovered()
+                dropPreviousFilesFor(listOf(code))
             } finally {
                 jobs -= code
                 _progress.update { it - code }
