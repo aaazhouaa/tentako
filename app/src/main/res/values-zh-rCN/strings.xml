@@ -465,4 +465,18 @@
     <string name="translate_packs_ask_redownload">重新下载</string>
     <string name="translate_packs_downloading">正在下载 %1$s%%</string>
     <string name="translate_packs_note">语言包存储在应用的私有目录中，卸载应用时将一并删除。</string>
+    <string name="translate_ask_download_title">下载语言文件？</string>
+    <string name="translate_download_needed">内置翻译需要以下文件：</string>
+    <string name="translate_downloading_title">正在下载语言文件</string>
+    <string name="translate_pack_core">核心模型</string>
+    <string name="translate_pack_source_emb">%1$s：词表（源语言）</string>
+    <string name="translate_pack_source_encoder">%1$s：编码器（源语言）</string>
+    <string name="translate_pack_target_emb">%1$s：词表（目标语言）</string>
+    <string name="translate_pack_target_decoder">%1$s：解码器（目标语言）</string>
+    <string name="translate_pack_file">%1$s · %2$s</string>
+    <string name="translate_download_total">合计约 %1$s</string>
+    <string name="translate_download_note">建议在 Wi-Fi 下下载。如果 GitHub 较慢或无法访问，应用会自动尝试加速镜像。下载期间请保持应用打开。</string>
+    <string name="translate_downloading_text">已下载 %1$s / %2$s（%3$s%%）</string>
+    <string name="translate_download_failed">下载语言文件失败：%1$s</string>
+    <string name="translate_download_cancelled">已取消下载，文本保持原样。</string>
 </resources>

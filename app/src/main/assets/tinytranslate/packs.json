@@ -3,6 +3,10 @@
  "packFormat": "TTPACK03",
  "modelsVersion": 1,
  "baseUrl": "https://raw.githubusercontent.com/aaazhouaa/tinytranslate/main/models",
+ "mirrors": [
+  "https://gh-proxy.com/{url}",
+  "https://gh-proxy.org/{url}"
+ ],
  "core": {
   "file": "core.ttpack.gz",
   "bytes": 25417297

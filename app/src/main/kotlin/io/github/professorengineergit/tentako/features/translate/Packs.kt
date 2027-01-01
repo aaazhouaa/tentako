@@ -14,12 +14,19 @@ import okhttp3.OkHttpClient
 import okhttp3.Request
 import java.io.File
 import java.io.FileOutputStream
+import java.io.FilterInputStream
 import java.io.IOException
+import java.io.InputStream
 import java.util.concurrent.TimeUnit
 import java.util.zip.GZIPInputStream
 
 /** A pack was downloaded but its contents are not in the format this build understands. */
 class PackFormatMismatch(message: String) : IOException(message)
+
+/** One file a translation pair still needs, and the part of the model it belongs to. */
+data class PackNeed(val role: Role, val code: String?, val file: PackFile) {
+    enum class Role { CORE, SOURCE_EMB, SOURCE_ENCODER, TARGET_EMB, TARGET_DECODER }
+}
 
 /**
  * Manages tinytranslate model packs on disk.
@@ -32,8 +39,8 @@ class PackFormatMismatch(message: String) : IOException(message)
  *
  * The version folder means a catalog with new model files starts from an empty folder:
  * old packs are dropped instead of being reused forever under the same names.
- * Files are downloaded from [PackCatalog.baseUrl], unpacked and written atomically,
- * then checked against the pack format the native library was built for.
+ * Files are downloaded from [PackCatalog.baseUrl] or a mirror, unpacked and written
+ * atomically, then checked against the pack format the native library was built for.
  */
 object Packs {
     private fun root(): File = File(AppGraph.context.filesDir, "tinytranslate")
@@ -44,10 +51,12 @@ object Packs {
     /** the pack file of the current generation, the only place callers should look */
     internal fun file(name: String): File = File(dir, name)
 
-    // dedicated client: no GitHub rate-limit interceptors, longer timeouts for large files
+    // dedicated client: no GitHub rate-limit interceptors, longer timeouts for large files.
+    // No proxy is pinned: OkHttp follows the system proxy or VPN, so a phone that reaches
+    // GitHub through one keeps working; the mirrors are only tried after the official source fails.
     private val http: OkHttpClient by lazy {
         OkHttpClient.Builder()
-            .connectTimeout(15, TimeUnit.SECONDS)
+            .connectTimeout(10, TimeUnit.SECONDS)
             .readTimeout(90, TimeUnit.SECONDS)
             .build()
     }
@@ -77,6 +86,28 @@ object Packs {
     private val jobs = mutableMapOf<String, Job>()
 
     private val prefs get() = AppGraph.context.getSharedPreferences("tinytranslate", Context.MODE_PRIVATE)
+
+    /** the source that last worked, so the next file does not wait for a blocked host again */
+    private var lastSource: String
+        get() = prefs.getString("download_source", null).orEmpty()
+        set(value) { prefs.edit().putString("download_source", value.ifEmpty { null }).apply() }
+
+    /** the remembered source first, then the official one, then the mirrors from the catalog */
+    private fun sources(): List<String> {
+        val official = PackCatalog.baseUrl
+        val all = listOf(official) + PackCatalog.mirrors
+        return (listOfNotNull(lastSource.takeIf { it in all }) + all).distinct()
+    }
+
+    private fun urlOf(source: String, fileName: String): String {
+        val direct = "${PackCatalog.baseUrl.trimEnd('/')}/$fileName"
+        if (source == PackCatalog.baseUrl) return direct
+        return source.replace("{url}", direct).let { if (it == source) "$source$direct" else it }
+    }
+
+    private fun remember(source: String) {
+        lastSource = if (source == PackCatalog.baseUrl) "" else source
+    }
 
     /** the generation the reader said to leave alone; asking again only after another bump */
     private var ignoredVersion: Int
@@ -223,22 +254,63 @@ object Packs {
 
     // --- ensure a pair is ready -----------------------------------------------
 
+    /** true when every file of [src] -> [tgt] is on disk */
+    fun has(src: String, tgt: String): Boolean {
+        PackCatalog.entry(src) ?: return false
+        PackCatalog.entry(tgt) ?: return false
+        return File(dir, coreName()).exists() &&
+            File(dir, embName(src)).exists() && File(dir, encoderName(src)).exists() &&
+            File(dir, embName(tgt)).exists() && File(dir, decoderName(tgt)).exists()
+    }
+
+    /** the files of [src] -> [tgt] still missing, core first so it is not downloaded twice */
+    fun needs(src: String, tgt: String): List<PackNeed> {
+        val s = PackCatalog.entry(src) ?: return emptyList()
+        val t = PackCatalog.entry(tgt) ?: return emptyList()
+        val core = PackCatalog.core ?: return emptyList()
+        return buildList {
+            if (!File(dir, coreName()).exists()) add(PackNeed(PackNeed.Role.CORE, null, core))
+            if (!File(dir, embName(src)).exists()) add(PackNeed(PackNeed.Role.SOURCE_EMB, src, s.emb))
+            if (!File(dir, encoderName(src)).exists()) add(PackNeed(PackNeed.Role.SOURCE_ENCODER, src, s.encoder))
+            if (!File(dir, embName(tgt)).exists()) add(PackNeed(PackNeed.Role.TARGET_EMB, tgt, t.emb))
+            if (!File(dir, decoderName(tgt)).exists()) add(PackNeed(PackNeed.Role.TARGET_DECODER, tgt, t.decoder))
+        }
+    }
+
+    private fun keyOf(need: PackNeed): String = when (need.role) {
+        PackNeed.Role.CORE -> "core"
+        PackNeed.Role.SOURCE_EMB -> need.code.orEmpty()
+        PackNeed.Role.SOURCE_ENCODER -> "${need.code}_in"
+        PackNeed.Role.TARGET_EMB -> need.code.orEmpty()
+        PackNeed.Role.TARGET_DECODER -> "${need.code}_out"
+    }
+
     /**
      * Ensure core + both languages are present, downloading whatever is missing.
-     * Returns true when everything is on disk and loadable.
+     * [onProgress] gets the bytes of all missing files together, so one bar can show them.
+     * Returns true when everything is on disk.
      */
-    suspend fun ensure(src: String, tgt: String): Boolean = withContext(Dispatchers.IO) {
+    suspend fun ensure(src: String, tgt: String, onProgress: ((Long, Long) -> Unit)? = null): Boolean = withContext(Dispatchers.IO) {
+        val missing = needs(src, tgt)
+        if (missing.isEmpty()) return@withContext has(src, tgt)
         dir.mkdirs()
-        val srcEntry = PackCatalog.entry(src) ?: return@withContext false
-        val tgtEntry = PackCatalog.entry(tgt) ?: return@withContext false
-        if (!coreInstalled()) download("core", PackCatalog.coreFile, PackCatalog.coreBytes)
-        if (!isInstalled(src)) download(src, srcEntry.emb.file, srcEntry.emb.bytes)
-        download("${src}_in", srcEntry.encoder.file, srcEntry.encoder.bytes)
-        if (!isInstalled(tgt)) download(tgt, tgtEntry.emb.file, tgtEntry.emb.bytes)
-        download("${tgt}_out", tgtEntry.decoder.file, tgtEntry.decoder.bytes)
-        _installed.update { it + setOf("core", src, tgt) }
-        dropPreviousFilesFor(listOf(src, tgt))
-        true
+        val total = missing.sumOf { it.file.bytes }
+        var done = 0L
+        onProgress?.invoke(done, total)
+        val keys = missing.map(::keyOf).toSet()
+        try {
+            for (need in missing) {
+                download(keyOf(need), need.file.file, need.file.bytes) { delta ->
+                    done = (done + delta).coerceIn(0, total)
+                    onProgress?.invoke(done, total)
+                }
+            }
+            _installed.update { it + setOf("core", src, tgt) }
+            dropPreviousFilesFor(listOf(src, tgt))
+            true
+        } finally {
+            _progress.update { it - keys }
+        }
     }
 
     // --- single-language install / remove -------------------------------------
@@ -292,39 +364,68 @@ object Packs {
 
     // --- download -------------------------------------------------------------
 
-    /** Download [fileName] from the catalog's base URL, unpack it and write it atomically. */
-    private fun download(key: String, fileName: String, compressedSize: Long, overwrite: Boolean = false) {
+    /**
+     * Download [fileName] from the first source that answers, unpack it and write it atomically.
+     * The system proxy stays untouched, so a proxy or VPN that works for GitHub is used as before;
+     * the mirrors are only tried after the official source failed.
+     */
+    private fun download(key: String, fileName: String, compressedSize: Long, overwrite: Boolean = false, onChunk: ((Long) -> Unit)? = null) {
         val dest = File(dir, nameOf(fileName))
         if (!overwrite && dest.exists()) return
-
-        val url = "${PackCatalog.baseUrl}/$fileName"
-        val request = Request.Builder().url(url).build()
-        http.newCall(request).execute().use { response ->
-            if (!response.isSuccessful) throw IOException("HTTP ${response.code} for $url")
-            val body = response.body ?: throw IOException("Empty body for $url")
-            val tmp = File(dir, "${dest.name}.tmp")
-            var written = 0L
+        val tmp = File(dir, "${dest.name}.tmp")
+        var failure: IOException? = null
+        for (source in sources()) {
+            var received = 0L
+            var total = compressedSize
             try {
-                GZIPInputStream(body.byteStream()).use { gz ->
-                    FileOutputStream(tmp).use { out ->
-                        val buffer = ByteArray(65_536)
-                        var read: Int
-                        while (gz.read(buffer).also { read = it } != -1) {
-                            out.write(buffer, 0, read)
-                            written += read
-                            _progress.update { map ->
-                                map + (key to (map[key]?.copy(bytes = written) ?: Progress(key, written, compressedSize)))
-                            }
+                val url = urlOf(source, fileName)
+                http.newCall(Request.Builder().url(url).build()).execute().use { response ->
+                    if (!response.isSuccessful) throw IOException("HTTP ${response.code} for $url")
+                    val body = response.body
+                    total = body.contentLength().takeIf { it > 0 } ?: compressedSize
+                    GZIPInputStream(CountingStream(body.byteStream()) { delta ->
+                        received += delta
+                        onChunk?.invoke(delta)
+                        _progress.update { map -> map + (key to Progress(key, received, total)) }
+                    }).use { gz ->
+                        FileOutputStream(tmp).use { out ->
+                            val buffer = ByteArray(65_536)
+                            var read: Int
+                            while (gz.read(buffer).also { read = it } != -1) out.write(buffer, 0, read)
                         }
                     }
+                    // a mirror must serve the same bytes the catalog lists, not a page or a short file
+                    if (compressedSize > 0 && received != compressedSize) {
+                        throw IOException("$url: got $received bytes, expected $compressedSize")
+                    }
+                    checkFormat(tmp)
+                    if (!tmp.renameTo(dest)) throw IOException("Could not finalize $dest")
                 }
-                checkFormat(tmp)
-                if (!tmp.renameTo(dest)) throw IOException("Could not finalize $dest")
-            } catch (e: IOException) {
+                remember(source)
+                return
+            } catch (e: PackFormatMismatch) {
                 tmp.delete()
                 throw e
+            } catch (e: IOException) {
+                tmp.delete()
+                // the next source starts from zero: take the bytes already counted back
+                if (received > 0) onChunk?.invoke(-received)
+                _progress.update { it - key }
+                failure = e
+            } catch (e: IllegalArgumentException) {
+                tmp.delete()
+                if (received > 0) onChunk?.invoke(-received)
+                _progress.update { it - key }
+                failure = IOException("Bad download source $source", e)
             }
         }
+        throw failure ?: IOException("No download source for $fileName")
+    }
+
+    /** counts the compressed bytes that come over the wire, before the gzip stream inflates them */
+    private class CountingStream(input: InputStream, private val onRead: (Long) -> Unit) : FilterInputStream(input) {
+        override fun read(b: ByteArray, off: Int, len: Int): Int = super.read(b, off, len).also { if (it > 0) onRead(it.toLong()) }
+        override fun read(): Int = super.read().also { if (it >= 0) onRead(1) }
     }
 
     /**

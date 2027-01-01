@@ -472,4 +472,18 @@
     <string name="translate_packs_ask_redownload">Erneut herunterladen</string>
     <string name="translate_packs_downloading">Wird heruntergeladen %1$s%%</string>
     <string name="translate_packs_note">Die Pakete werden im privaten Speicher der App abgelegt. Beim Deinstallieren der App werden sie ebenfalls gelöscht.</string>
+    <string name="translate_ask_download_title">Sprachdateien herunterladen?</string>
+    <string name="translate_download_needed">Die eingebaute Übersetzung braucht diese Dateien:</string>
+    <string name="translate_downloading_title">Sprachdateien werden heruntergeladen</string>
+    <string name="translate_pack_core">Kernmodell</string>
+    <string name="translate_pack_source_emb">%1$s: Wortschatz (Quelle)</string>
+    <string name="translate_pack_source_encoder">%1$s: Encoder (Quelle)</string>
+    <string name="translate_pack_target_emb">%1$s: Wortschatz (Ziel)</string>
+    <string name="translate_pack_target_decoder">%1$s: Decoder (Ziel)</string>
+    <string name="translate_pack_file">%1$s · %2$s</string>
+    <string name="translate_download_total">Insgesamt etwa %1$s</string>
+    <string name="translate_download_note">Am besten über WLAN. Wenn GitHub langsam oder blockiert ist, versucht die App automatisch einen Beschleuniger. Lass die App beim Herunterladen geöffnet.</string>
+    <string name="translate_downloading_text">%1$s von %2$s (%3$s%%)</string>
+    <string name="translate_download_failed">Sprachdateien konnten nicht heruntergeladen werden: %1$s</string>
+    <string name="translate_download_cancelled">Download abgebrochen. Der Text bleibt, wie er ist.</string>
 </resources>

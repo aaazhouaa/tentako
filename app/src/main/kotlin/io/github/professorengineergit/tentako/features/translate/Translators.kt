@@ -21,7 +21,6 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.TimeoutCancellationException
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeout
-import java.io.IOException
 import java.util.Locale
 
 /** an app on this phone that translates. [inPlace] = it hands the text back, the others open on top */
@@ -187,13 +186,8 @@ object Translators {
         val src = from ?: languageOf(texts.joinToString("\n")) ?: throw TranslationFailed(TranslationFailed.Reason.NO_LANGUAGE)
         if (src == to) throw TranslationFailed(TranslationFailed.Reason.SAME)
         if (!PackCatalog.contains(src) || !PackCatalog.contains(to)) throw TranslationFailed(TranslationFailed.Reason.NOT_LOADED, to)
-        try {
-            Packs.ensure(src, to)
-        } catch (e: PackFormatMismatch) {
-            throw TranslationFailed(TranslationFailed.Reason.FORMAT, why = e.message)
-        } catch (e: IOException) {
-            throw TranslationFailed(TranslationFailed.Reason.FAILED, why = e.message)
-        }
+        // the built-in engine keeps its models on disk: ask once before downloading them
+        PackDownloads.ready(src, to)
         return texts.map { TinyEngine.translate(it, src, to) }
     }
 

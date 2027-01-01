@@ -1,5 +1,7 @@
 package io.github.professorengineergit.tentako.features.translate
 
+import android.content.Context
+import android.text.format.Formatter
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
@@ -27,6 +29,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.Icon
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -119,14 +122,24 @@ object Translations {
 
     /** another tap of the ball puts the originals back everywhere, also on pages that are not open right now */
     fun toggleBulk() {
-        bulk = !bulk
-        if (!bulk) {
-            working.values.forEach { it.cancel() }
-            working.clear()
-            shown.clear()
-            titles.clear()
+        if (bulk) {
+            stopBulk()
+        } else {
+            bulk = true
+            tick++
         }
+    }
+
+    /** stops translating and puts the originals back, also after a declined download */
+    internal fun stopBulk() {
+        if (!bulk) return
+        bulk = false
+        working.values.forEach { it.cancel() }
+        working.clear()
+        shown.clear()
+        titles.clear()
         tick++
+        PackDownloads.dismiss()
     }
 
     /** true when the text is in another language than the reader's: only then is there anything to translate */
@@ -175,6 +188,8 @@ object Translations {
             } catch (e: TranslationFailed) {
                 if (e.reason == TranslationFailed.Reason.UNREACHABLE && startTranslator()) return@launch
                 Snacks.show(message(e))
+            } catch (_: PackDownloads.Declined) {
+                // no download, so the ball already went back to the originals
             } catch (_: Exception) {
                 Snacks.show(Snack(R.string.translate_failed))
             } finally {
@@ -305,7 +320,82 @@ fun TranslateBall() {
             }
         }
     }
-    PacksUpdatePrompt()
+    val download by PackDownloads.ask.collectAsStateWithLifecycle()
+    PackDownloadPrompt(download)
+    if (download == null) PacksUpdatePrompt()
+}
+
+/**
+ * Before the built-in engine downloads anything: what it needs, and how far it has come.
+ * The question stays until the last file is on disk (or the download failed).
+ */
+@Composable
+private fun PackDownloadPrompt(ask: PackDownloads.Ask?) {
+    val current = ask ?: return
+    val context = LocalContext.current
+    val locale = LocalConfiguration.current.locales[0]
+    AlertDialog(
+        onDismissRequest = { if (!current.downloading) PackDownloads.decline() },
+        title = { Text(stringResource(if (current.downloading) R.string.translate_downloading_title else R.string.translate_ask_download_title)) },
+        text = {
+            Column {
+                Text(stringResource(R.string.translate_download_needed), style = MaterialTheme.typography.bodyMedium)
+                Spacer(Modifier.height(6.dp))
+                current.files.forEach { need ->
+                    Text(packFileLine(need, locale, context), style = MaterialTheme.typography.bodyMedium)
+                }
+                Spacer(Modifier.height(8.dp))
+                Text(
+                    stringResource(R.string.translate_download_total, Formatter.formatShortFileSize(context, current.total)),
+                    style = MaterialTheme.typography.bodyMedium,
+                )
+                Spacer(Modifier.height(12.dp))
+                if (current.downloading) {
+                    val fraction = if (current.total > 0) (current.done.toFloat() / current.total).coerceIn(0f, 1f) else 0f
+                    LinearProgressIndicator(progress = { fraction }, modifier = Modifier.fillMaxWidth())
+                    Spacer(Modifier.height(8.dp))
+                    Text(
+                        stringResource(
+                            R.string.translate_downloading_text,
+                            Formatter.formatShortFileSize(context, current.done),
+                            Formatter.formatShortFileSize(context, current.total),
+                            (fraction * 100).toInt().toString(),
+                        ),
+                        style = MaterialTheme.typography.bodyMedium,
+                    )
+                } else {
+                    Text(
+                        stringResource(R.string.translate_download_note),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+            }
+        },
+        confirmButton = {
+            if (!current.downloading) {
+                TextButton(onClick = { PackDownloads.approve() }) { Text(stringResource(R.string.translate_packs_ask_download)) }
+            }
+        },
+        dismissButton = {
+            if (!current.downloading) {
+                TextButton(onClick = { PackDownloads.decline() }) { Text(stringResource(R.string.cancel)) }
+            }
+        },
+    )
+}
+
+/** one file of the download, named by the part of the model it is and its language */
+@Composable
+private fun packFileLine(need: PackNeed, locale: Locale, context: Context): String {
+    val name = when (need.role) {
+        PackNeed.Role.CORE -> stringResource(R.string.translate_pack_core)
+        PackNeed.Role.SOURCE_EMB -> stringResource(R.string.translate_pack_source_emb, Translators.languageName(need.code.orEmpty(), locale))
+        PackNeed.Role.SOURCE_ENCODER -> stringResource(R.string.translate_pack_source_encoder, Translators.languageName(need.code.orEmpty(), locale))
+        PackNeed.Role.TARGET_EMB -> stringResource(R.string.translate_pack_target_emb, Translators.languageName(need.code.orEmpty(), locale))
+        PackNeed.Role.TARGET_DECODER -> stringResource(R.string.translate_pack_target_decoder, Translators.languageName(need.code.orEmpty(), locale))
+    }
+    return stringResource(R.string.translate_pack_file, name, Formatter.formatShortFileSize(context, need.file.bytes))
 }
 
 /**

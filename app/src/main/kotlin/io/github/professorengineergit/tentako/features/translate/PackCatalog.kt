@@ -35,6 +35,11 @@ data class Manifest(
      */
     val modelsVersion: Int = 1,
     val baseUrl: String,
+    /**
+     * Fallbacks for networks that cannot reach [baseUrl]. Each entry contains {url}, which
+     * becomes the full file address, so a mirror can simply prepend itself.
+     */
+    val mirrors: List<String> = emptyList(),
     val core: PackFile,
     val languages: List<LanguageEntry>,
 )
@@ -65,6 +70,10 @@ internal object PackCatalog {
     val modelsVersion: Int get() = manifest?.modelsVersion ?: 1
 
     val baseUrl: String get() = manifest?.baseUrl.orEmpty()
+
+    val mirrors: List<String> get() = manifest?.mirrors.orEmpty()
+
+    val core: PackFile? get() = manifest?.core
 
     val coreBytes: Long get() = manifest?.core?.bytes ?: 0L
     val coreFile: String get() = manifest?.core?.file ?: "core.ttpack.gz"
