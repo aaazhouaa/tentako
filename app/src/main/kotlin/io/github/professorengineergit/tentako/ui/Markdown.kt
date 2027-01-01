@@ -3,7 +3,6 @@ package io.github.professorengineergit.tentako.ui
 import io.github.professorengineergit.tentako.features.translate.translationKey
 import io.github.professorengineergit.tentako.features.translate.Translations
 import io.github.professorengineergit.tentako.features.translate.TranslateOnBall
-import io.github.professorengineergit.tentako.features.translate.TranslatedText
 import io.github.professorengineergit.tentako.features.translate.Translators
 import io.github.professorengineergit.tentako.data.AppGraph
 import androidx.compose.foundation.layout.heightIn
@@ -371,17 +370,23 @@ internal fun PlainMarkdown(content: String, modifier: Modifier = Modifier, align
     ) }
 }
 
-data class Heading(val title: String, val level: Int, val id: String)
+data class Heading(val title: String, val level: Int, val id: String, val source: String = "")
 
 private val headingLink = Regex("""!?\[([^\]]{0,500}+)]\([^)]{0,2000}+\)""")
 private val headingTag = Regex("<[^<>]+>")
+
+/** what a table of contents shows of a heading block, without the marks it does not list */
+internal fun headingText(markdown: String): String {
+    val line = markdown.lineSequence().first().trim()
+    return line.trimStart('#').trim().trimEnd('#').replace(headingLink) { it.groupValues[1] }.replace(headingTag, "").replace("`", "").replace("*", "").trim()
+}
 
 /** what a table of contents lists, without what is folded away or quoted */
 internal fun headings(blocks: List<MdBlock>): List<Heading> = blocks.mapNotNull { block ->
     val id = (block as? MdBlock.Text)?.anchor ?: return@mapNotNull null
     val line = block.markdown.lineSequence().first().trim()
-    val title = line.trimStart('#').trim().trimEnd('#').replace(headingLink) { it.groupValues[1] }.replace(headingTag, "").replace("`", "").replace("*", "").trim()
-    if (title.isEmpty()) null else Heading(title, line.takeWhile { it == '#' }.length, id)
+    val title = headingText(block.markdown)
+    if (title.isEmpty()) null else Heading(title, line.takeWhile { it == '#' }.length, id, block.markdown)
 }
 
 // heading positions for #anchor links
@@ -455,10 +460,10 @@ private fun ContentsSheet(anchors: Anchors, onDismiss: () -> Unit) {
             items(anchors.headings, key = { it.id }) { h ->
                 val style = (if (h.level == top) MaterialTheme.typography.bodyLarge else MaterialTheme.typography.bodyMedium)
                     .let { if (h.id == here) it.copy(fontWeight = FontWeight.Bold) else it }
-                TranslatedText(
-                    h.title,
-                    style = style,
-                    color = if (h.id == here) MaterialTheme.colorScheme.primary else Color.Unspecified,
+                // the heading is listed as the page itself shows it: one language check for the whole page, not one per heading
+                val translated = Translations.of(Translations.Key(h.source, translationKey(h.source).into))?.let(::headingText)?.takeIf { it.isNotEmpty() }
+                Text(
+                    translated ?: h.title, style = style, color = if (h.id == here) MaterialTheme.colorScheme.primary else Color.Unspecified,
                     maxLines = 2, overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.fillMaxWidth().clickable { onDismiss(); anchors.jump("#${h.id}") }
                         .padding(start = 24.dp + 16.dp * (h.level - top).coerceAtMost(3), end = 24.dp, top = 12.dp, bottom = 12.dp),
