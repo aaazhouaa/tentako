@@ -200,12 +200,26 @@ object Translators {
         // a line the engine cannot do stays as it is: one bad line must not send the whole block back to the original
         var failed: TranslationFailed? = null
         var done = 0
+        var logged = 0
         val answers = texts.map { text ->
-            try {
-                TinyEngine.translate(text, src, to).also { done++ }
-            } catch (e: TranslationFailed) {
-                if (e.reason != TranslationFailed.Reason.FAILED && e.reason != TranslationFailed.Reason.UNREACHABLE) throw e
-                failed = e
+            var answer: String? = null
+            var error: TranslationFailed? = null
+            // one more try: a line that came back empty is often the engine catching its breath, not the sentence
+            for (attempt in 0..1) {
+                try {
+                    answer = TinyEngine.translate(text, src, to)
+                    break
+                } catch (e: TranslationFailed) {
+                    if (e.reason != TranslationFailed.Reason.FAILED && e.reason != TranslationFailed.Reason.UNREACHABLE) throw e
+                    error = e
+                }
+            }
+            if (answer != null) {
+                done++
+                answer
+            } else {
+                failed = error
+                if (logged++ < 5) android.util.Log.w("Translate", "line of ${text.length} chars failed: ${error?.reason}: ${text.take(80)}", error)
                 text
             }
         }
