@@ -14,6 +14,7 @@ import dev.davidv.translator.ErrorType
 import dev.davidv.translator.ITranslationCallback
 import dev.davidv.translator.ITranslationService
 import dev.davidv.translator.TranslationError
+import io.github.professorengineergit.tentako.R
 import io.github.professorengineergit.tentako.data.AppGraph
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
@@ -69,7 +70,7 @@ object Translators {
     fun installed(context: Context): List<Translator> {
         val pm = context.packageManager
         // built-in engine comes first when the native library and its catalog are there
-        val builtIn = if (builtInReady) Translator(BUILT_IN, "Tentako Translate") else null
+        val builtIn = if (builtInReady) Translator(BUILT_IN, context.getString(R.string.translate_builtin)) else null
         val offline = runCatching { pm.getApplicationInfo(OFFLINE, 0) }.getOrNull()?.takeIf { it.enabled }?.let { Translator(OFFLINE, pm.getApplicationLabel(it).toString()) }
         val others = listOf(ACTION_TRANSLATE, Intent.ACTION_PROCESS_TEXT).flatMap { action ->
             val intent = Intent(action).apply { if (action == Intent.ACTION_PROCESS_TEXT) type = "text/plain" }

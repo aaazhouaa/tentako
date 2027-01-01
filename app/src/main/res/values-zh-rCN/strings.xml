@@ -439,6 +439,7 @@
     <string name="star_ask_text">Tentako 是免费的，星标能让更多人发现它。无论你怎么选，都不会再问。</string>
     <string name="star_ask_yes">点星标</string>
     <string name="star_ask_no">不用了</string>
+    <string name="translate_builtin">内置：Tinytranslate</string>
     <string name="translate_format_outdated">内置翻译引擎已过期，更新 Tentako 后即可继续翻译</string>
     <string name="packs_update_title">词库需要更新</string>
     <string name="packs_update_text">此版本的 Tentako 需要新的语言文件。可以现在下载，也可以先沿用手机中已有的文件，稍后在语言包设置里更新。</string>

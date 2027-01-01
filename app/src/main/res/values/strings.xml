@@ -456,6 +456,7 @@
     <string name="translate_choose_text">These apps open on top with the text and may send it to their own servers. Offline Translator keeps it on your phone.</string>
     <string name="set_translate_none">Nothing chosen yet</string>
     <!-- Built-in translation engine (tinytranslate) -->
+    <string name="translate_builtin">Built-in: Tinytranslate</string>
     <string name="translate_format_outdated">The built-in translation engine is out of date. Update Tentako to translate again</string>
     <string name="packs_update_title">Language packs need an update</string>
     <string name="packs_update_text">This version of Tentako expects new language files. Download them now, or keep the ones on your phone and update later in the language packs settings.</string>
