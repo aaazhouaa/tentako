@@ -449,7 +449,17 @@
     <string name="translate_packs_all_summary">Tải xuống toàn bộ 82 ngôn ngữ (%1$s, file lớn – dùng Wi-Fi)</string>
     <string name="translate_packs_core">Mô hình lõi</string>
     <string name="translate_packs_core_summary">Bắt buộc cho mọi bản dịch, tải xuống một lần (25 MB)</string>
-    <string name="translate_packs_installed">Đã cài - nhấn để xoá</string>
+    <string name="translate_packs_downloaded">Đã tải xuống</string>
+    <string name="translate_packs_ask_all_title">Tải tất cả ngôn ngữ?</string>
+    <string name="translate_packs_ask_download_title">Tải gói ngôn ngữ %1$s?</string>
+    <string name="translate_packs_ask_download_text">Khoảng %1$s. Sau khi tải, bạn có thể dịch ngoại tuyến.</string>
+    <string name="translate_packs_ask_update_title">Cập nhật gói ngôn ngữ %1$s?</string>
+    <string name="translate_packs_ask_update_text">Phiên bản này cần các tệp ngôn ngữ mới. Khoảng %1$s sẽ được tải xuống và thay thế tệp cũ.</string>
+    <string name="translate_packs_ask_redownload_title">Tải lại gói ngôn ngữ %1$s?</string>
+    <string name="translate_packs_ask_redownload_text">Gói này đã được tải xuống. Tải lại sẽ ghi đè các tệp trên máy (khoảng %1$s).</string>
+    <string name="translate_packs_ask_download">Tải xuống</string>
+    <string name="translate_packs_ask_update">Cập nhật</string>
+    <string name="translate_packs_ask_redownload">Tải lại</string>
     <string name="translate_packs_downloading">Đang tải %1$s%%</string>
     <string name="translate_packs_note">Các gói được lưu trong bộ nhớ riêng của ứng dụng. Gỡ cài đặt ứng dụng sẽ xoá các gói này.</string>
 </resources>

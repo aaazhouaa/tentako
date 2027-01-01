@@ -458,7 +458,17 @@
     <string name="translate_packs_all_summary">Lädt alle 82 Sprachen herunter (%1$s gesamt, groß – WLAN empfohlen)</string>
     <string name="translate_packs_core">Kernmodell</string>
     <string name="translate_packs_core_summary">Für alle Übersetzungen erforderlich, einmalig herunterladen (25 MB)</string>
-    <string name="translate_packs_installed">Installiert - zum Entfernen tippen</string>
+    <string name="translate_packs_downloaded">Heruntergeladen</string>
+    <string name="translate_packs_ask_all_title">Alle Sprachen herunterladen?</string>
+    <string name="translate_packs_ask_download_title">%1$s-Sprachpaket herunterladen?</string>
+    <string name="translate_packs_ask_download_text">Etwa %1$s. Danach kannst du offline übersetzen.</string>
+    <string name="translate_packs_ask_update_title">%1$s-Sprachpaket aktualisieren?</string>
+    <string name="translate_packs_ask_update_text">Diese Version braucht die neuen Sprachdateien. Etwa %1$s werden heruntergeladen und die alten Dateien ersetzt.</string>
+    <string name="translate_packs_ask_redownload_title">%1$s-Sprachpaket erneut herunterladen?</string>
+    <string name="translate_packs_ask_redownload_text">Das Paket ist bereits heruntergeladen. Ein erneuter Download ersetzt die Dateien auf deinem Telefon (etwa %1$s).</string>
+    <string name="translate_packs_ask_download">Herunterladen</string>
+    <string name="translate_packs_ask_update">Aktualisieren</string>
+    <string name="translate_packs_ask_redownload">Erneut herunterladen</string>
     <string name="translate_packs_downloading">Wird heruntergeladen %1$s%%</string>
     <string name="translate_packs_note">Die Pakete werden im privaten Speicher der App abgelegt. Beim Deinstallieren der App werden sie ebenfalls gelöscht.</string>
 </resources>

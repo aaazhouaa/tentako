@@ -243,16 +243,17 @@ object Packs {
 
     // --- single-language install / remove -------------------------------------
 
-    fun downloadLang(code: String) {
+    /** [again] downloads a language that is already on disk once more and replaces its files */
+    fun downloadLang(code: String, again: Boolean = false) {
         if (jobs.containsKey(code)) return
         jobs[code] = AppGraph.scope.launch(Dispatchers.IO) {
             try {
                 dir.mkdirs()
                 val entry = PackCatalog.entry(code) ?: return@launch
                 if (!coreInstalled()) download("core", PackCatalog.coreFile, PackCatalog.coreBytes)
-                if (!isInstalled(code)) download(code, entry.emb.file, entry.emb.bytes)
-                download("${code}_in", entry.encoder.file, entry.encoder.bytes)
-                download("${code}_out", entry.decoder.file, entry.decoder.bytes)
+                if (again || !isInstalled(code)) download(code, entry.emb.file, entry.emb.bytes, again)
+                download("${code}_in", entry.encoder.file, entry.encoder.bytes, again)
+                download("${code}_out", entry.decoder.file, entry.decoder.bytes, again)
                 _installed.update { it + setOf("core", code) }
                 dropPreviousFilesFor(listOf(code))
             } finally {
@@ -292,9 +293,9 @@ object Packs {
     // --- download -------------------------------------------------------------
 
     /** Download [fileName] from the catalog's base URL, unpack it and write it atomically. */
-    private fun download(key: String, fileName: String, compressedSize: Long) {
+    private fun download(key: String, fileName: String, compressedSize: Long, overwrite: Boolean = false) {
         val dest = File(dir, nameOf(fileName))
-        if (dest.exists()) return
+        if (!overwrite && dest.exists()) return
 
         val url = "${PackCatalog.baseUrl}/$fileName"
         val request = Request.Builder().url(url).build()

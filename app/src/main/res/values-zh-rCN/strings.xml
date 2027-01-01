@@ -451,7 +451,17 @@
     <string name="translate_packs_all_summary">共下载 82 种语言（共约 %1$s，文件较大，建议使用 Wi-Fi）</string>
     <string name="translate_packs_core">核心模型</string>
     <string name="translate_packs_core_summary">所有翻译均需此文件，只需下载一次（25 MB）</string>
-    <string name="translate_packs_installed">已安装 - 点击以删除</string>
+    <string name="translate_packs_downloaded">已下载</string>
+    <string name="translate_packs_ask_all_title">下载全部语言？</string>
+    <string name="translate_packs_ask_download_title">下载“%1$s”语言包？</string>
+    <string name="translate_packs_ask_download_text">文件约 %1$s，下载后可离线翻译。</string>
+    <string name="translate_packs_ask_update_title">更新“%1$s”语言包？</string>
+    <string name="translate_packs_ask_update_text">此版本需要新的语言文件，将下载约 %1$s 并替换现有文件。</string>
+    <string name="translate_packs_ask_redownload_title">重新下载“%1$s”语言包？</string>
+    <string name="translate_packs_ask_redownload_text">此语言包已下载，重新下载将覆盖现有文件（约 %1$s）。</string>
+    <string name="translate_packs_ask_download">下载</string>
+    <string name="translate_packs_ask_update">更新</string>
+    <string name="translate_packs_ask_redownload">重新下载</string>
     <string name="translate_packs_downloading">正在下载 %1$s%%</string>
     <string name="translate_packs_note">语言包存储在应用的私有目录中，卸载应用时将一并删除。</string>
 </resources>
