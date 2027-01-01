@@ -29,6 +29,11 @@ data class Manifest(
     val version: Int,
     /** magic at the start of every unpacked pack, e.g. TTPACK03 */
     val packFormat: String,
+    /**
+     * Generation of the model files. Bump it whenever the files behind [baseUrl] change,
+     * so installed packs are dropped and downloaded again instead of being kept forever.
+     */
+    val modelsVersion: Int = 1,
     val baseUrl: String,
     val core: PackFile,
     val languages: List<LanguageEntry>,
@@ -55,6 +60,9 @@ internal object PackCatalog {
 
     /** container magic the native library expects; packs of another format would not load */
     val packFormat: String get() = manifest?.packFormat.orEmpty()
+
+    /** which generation of model files the catalog describes */
+    val modelsVersion: Int get() = manifest?.modelsVersion ?: 1
 
     val baseUrl: String get() = manifest?.baseUrl.orEmpty()
 

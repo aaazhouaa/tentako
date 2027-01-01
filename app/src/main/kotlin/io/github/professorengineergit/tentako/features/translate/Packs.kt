@@ -23,17 +23,25 @@ class PackFormatMismatch(message: String) : IOException(message)
 /**
  * Manages tinytranslate model packs on disk.
  *
- * Layout under [dir] (filesDir/tinytranslate), names come from [PackCatalog]:
+ * Layout under filesDir/tinytranslate/<modelsVersion>/, names come from [PackCatalog]:
  *   core.ttpack          - shared by all pairs, downloaded once
  *   <lang>.ttpack        - embeddings, used by both encoder and decoder
  *   <lang>_in.ttpack     - source encoder layers
  *   <lang>_out.ttpack    - target decoder layers
  *
+ * The version folder means a catalog with new model files starts from an empty folder:
+ * old packs are dropped instead of being reused forever under the same names.
  * Files are downloaded from [PackCatalog.baseUrl], unpacked and written atomically,
  * then checked against the pack format the native library was built for.
  */
 object Packs {
-    private val dir: File get() = File(AppGraph.context.filesDir, "tinytranslate")
+    private fun root(): File = File(AppGraph.context.filesDir, "tinytranslate")
+
+    /** where the model generation in the catalog lives */
+    private val dir: File get() = File(root(), PackCatalog.modelsVersion.toString())
+
+    /** the pack file of the current generation, the only place callers should look */
+    internal fun file(name: String): File = File(dir, name)
 
     // dedicated client: no GitHub rate-limit interceptors, longer timeouts for large files
     private val http: OkHttpClient by lazy {
@@ -58,6 +66,11 @@ object Packs {
 
     fun init() {
         _installed.value = scanInstalled()
+        // an updated catalog leaves the previous generation behind: drop it off the main thread
+        val current = dir
+        AppGraph.scope.launch(Dispatchers.IO) {
+            root().listFiles()?.forEach { old -> if (old.name != current.name) old.deleteRecursively() }
+        }
     }
 
     private fun scanInstalled(): Set<String> {

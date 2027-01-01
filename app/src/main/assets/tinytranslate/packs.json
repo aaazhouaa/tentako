@@ -1,7 +1,8 @@
 {
  "version": 1,
  "packFormat": "TTPACK03",
- "baseUrl": "https://raw.githubusercontent.com/aaazhouaa/tinytranslate/7a5531ca12c0712394664dd7dc9f94d888c9a6c5/models",
+ "modelsVersion": 1,
+ "baseUrl": "https://raw.githubusercontent.com/aaazhouaa/tinytranslate/main/models",
  "core": {
   "file": "core.ttpack.gz",
   "bytes": 25417297

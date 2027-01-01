@@ -1,6 +1,5 @@
 package io.github.professorengineergit.tentako.features.translate
 
-import io.github.professorengineergit.tentako.data.AppGraph
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.io.File
@@ -29,9 +28,7 @@ object TinyEngine {
     private var coreHandle: Long = 0L
     private val cache = LinkedHashMap<String, Long>(8, 0.75f, true)
 
-    private fun packsDir(): File = File(AppGraph.context.filesDir, "tinytranslate")
-
-    private fun fileOf(name: String): File = File(packsDir(), name)
+    private fun fileOf(name: String): File = Packs.file(PackCatalog.installedName(name))
 
     /**
      * Translate [text] from [src] to [tgt].
@@ -90,7 +87,7 @@ object TinyEngine {
      * carries the container version this library was built for.
      */
     private fun requirePack(servedName: String, language: String?): String {
-        val file = fileOf(PackCatalog.installedName(servedName))
+        val file = fileOf(servedName)
         if (!file.isFile) throw TranslationFailed(TranslationFailed.Reason.NOT_LOADED, language)
         val expected = PackCatalog.packFormat
         val header = ByteArray(expected.length)
