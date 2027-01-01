@@ -439,4 +439,13 @@
     <string name="star_ask_text">Tentako 是免费的，星标能让更多人发现它。无论你怎么选，都不会再问。</string>
     <string name="star_ask_yes">点星标</string>
     <string name="star_ask_no">不用了</string>
+    <string name="translate_packs">语言包</string>
+    <string name="translate_packs_summary">下载语言包，无需联网即可翻译</string>
+    <string name="translate_packs_all">下载全部语言</string>
+    <string name="translate_packs_all_summary">共下载 82 种语言（共约 %1$s，文件较大，建议使用 Wi-Fi）</string>
+    <string name="translate_packs_core">核心模型</string>
+    <string name="translate_packs_core_summary">所有翻译均需此文件，只需下载一次（25 MB）</string>
+    <string name="translate_packs_installed">已安装 - 点击以删除</string>
+    <string name="translate_packs_downloading">正在下载 %1$s%%</string>
+    <string name="translate_packs_note">语言包存储在应用的私有目录中，卸载应用时将一并删除。</string>
 </resources>

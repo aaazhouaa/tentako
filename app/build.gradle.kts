@@ -7,6 +7,45 @@ plugins {
     alias(libs.plugins.kotlin.serialization)
 }
 
+// ─── Built-in translation engine (tinytranslate) ─────────────────────────────
+// Cargo workspace: app/Cargo.toml; JNI crate: app/tinytranslate-jni.
+// Produces app/target/aarch64-linux-android/release/libtentako_translate_jni.so
+// which is copied into build/generated/jniLibs/arm64-v8a/ and packed into the APK.
+val cargoTarget = "aarch64-linux-android"
+val soName = "libtentako_translate_jni.so"
+// copy destination keeps the ABI layout that sourceSets expects: <dir>/arm64-v8a/<so>
+val jniOutDir = layout.buildDirectory.dir("generated/jniLibs/arm64-v8a")
+
+val cargoBuildJni by tasks.registering(Exec::class) {
+    description = "Compile tinytranslate JNI crate for $cargoTarget"
+    val cargoHome = System.getenv("CARGO_HOME") ?: "${System.getenv("HOME")}/.cargo"
+    val cargo = "$cargoHome/bin/cargo"
+    // NDK dir: respect ANDROID_NDK_HOME, fall back to the SDK dir + ndkVersion used in this project
+    val sdkDir = System.getenv("ANDROID_HOME") ?: "/root/android/sdk"
+    val ndkVersion = "29.0.14206865"
+    val ndkRoot = System.getenv("ANDROID_NDK_HOME") ?: "$sdkDir/ndk/$ndkVersion"
+    val ndkBin = "$ndkRoot/toolchains/llvm/prebuilt/linux-aarch64/bin"
+    environment(
+        "CARGO_TARGET_AARCH64_LINUX_ANDROID_LINKER" to "$ndkBin/aarch64-linux-android24-clang",
+        "CC_aarch64_linux_android" to "$ndkBin/aarch64-linux-android24-clang",
+        "AR_aarch64_linux_android" to "$ndkBin/llvm-ar",
+        "PATH" to "$cargoHome/bin:${System.getenv("PATH")}",
+    )
+    workingDir(projectDir)  // Cargo.toml is in app/
+    commandLine(cargo, "build", "--release", "--target", cargoTarget, "-p", "tentako-translate-jni")
+    inputs.dir("tinytranslate")
+    inputs.dir("tinytranslate-jni")
+    outputs.file(projectDir.resolve("target/$cargoTarget/release/$soName"))
+}
+
+val copyJniSo by tasks.registering(Copy::class) {
+    description = "Copy the compiled .so into the jniLibs source set"
+    dependsOn(cargoBuildJni)
+    from(projectDir.resolve("target/$cargoTarget/release/$soName"))
+    into(jniOutDir)
+}
+// ─────────────────────────────────────────────────────────────────────────────
+
 val keystorePropertiesFile = file("keystore.properties")
 val keystoreProperties = Properties().apply {
     if (keystorePropertiesFile.exists()) FileInputStream(keystorePropertiesFile).use { load(it) }
@@ -68,6 +107,13 @@ android {
         // how Offline Translator is asked
         aidl = true
     }
+    sourceSets {
+        named("main") {
+            // cargo task output; layout is generated/jniLibs/arm64-v8a/<name>.so
+            // srcDir must point to the parent of the ABI dirs so Gradle infers the ABI
+            jniLibs.srcDir(layout.buildDirectory.dir("generated/jniLibs").get().asFile)
+        }
+    }
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
@@ -99,6 +145,8 @@ android {
 // 本地构建 release 只出 github 版；CI 里按 flavor 的 assembleXxxRelease 任务照旧
 afterEvaluate {
     tasks.named("assembleRelease") { setDependsOn(listOf("assembleGithubRelease")) }
+    // built-in translation engine: cargo .so must exist before any variant is packaged
+    tasks.named("preBuild") { dependsOn(copyJniSo) }
 }
 
 dependencies {

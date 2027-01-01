@@ -129,6 +129,9 @@ internal fun spots(page: Page): List<Spot> = when (page) {
         Spot("privacy", R.string.settings_header_privacy, R.string.about_privacy_summary),
         Spot("license", R.string.about_license, R.string.about_license_summary),
     )
+    Page.PACKS -> listOf(
+        Spot("translatePacks", R.string.translate_packs, R.string.translate_packs_summary),
+    )
 }
 
 private fun areaSpots(area: AreaSettings): List<Int> = when (area) {

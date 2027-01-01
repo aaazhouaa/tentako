@@ -455,6 +455,16 @@
     <string name="repos_key_right">Cursor right</string>
     <string name="translate_choose_text">These apps open on top with the text and may send it to their own servers. Offline Translator keeps it on your phone.</string>
     <string name="set_translate_none">Nothing chosen yet</string>
+    <!-- Built-in translation engine (tinytranslate) -->
+    <string name="translate_packs">Language packs</string>
+    <string name="translate_packs_summary">Download languages to translate without an internet connection</string>
+    <string name="translate_packs_all">Download all languages</string>
+    <string name="translate_packs_all_summary">Downloads all 82 languages (%1$s total, large, use Wi-Fi)</string>
+    <string name="translate_packs_core">Core model</string>
+    <string name="translate_packs_core_summary">Required for all translations, downloaded once (25 MB)</string>
+    <string name="translate_packs_installed">Installed - tap to remove</string>
+    <string name="translate_packs_downloading">Downloading %1$s%%</string>
+    <string name="translate_packs_note">Packs live in the private storage of the app. Removing the app removes them too.</string>
     <string name="star_ask_title">A star for Tentako?</string>
     <string name="star_ask_text">Tentako is free, and stars help other people find it. Whatever you tap, it won\'t ask again.</string>
     <string name="star_ask_yes">Give a star</string>

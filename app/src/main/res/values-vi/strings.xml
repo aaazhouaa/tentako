@@ -437,4 +437,13 @@
     <string name="star_ask_text">Tentako miễn phí, và sao giúp người khác tìm thấy ứng dụng. Dù bạn chọn gì, câu hỏi này sẽ không hiện lại.</string>
     <string name="star_ask_yes">Tặng sao</string>
     <string name="star_ask_no">Không, cảm ơn</string>
+    <string name="translate_packs">Gói ngôn ngữ</string>
+    <string name="translate_packs_summary">Tải gói ngôn ngữ để dịch mà không cần kết nối internet</string>
+    <string name="translate_packs_all">Tải tất cả ngôn ngữ</string>
+    <string name="translate_packs_all_summary">Tải xuống toàn bộ 82 ngôn ngữ (%1$s, file lớn – dùng Wi-Fi)</string>
+    <string name="translate_packs_core">Mô hình lõi</string>
+    <string name="translate_packs_core_summary">Bắt buộc cho mọi bản dịch, tải xuống một lần (25 MB)</string>
+    <string name="translate_packs_installed">Đã cài - nhấn để xoá</string>
+    <string name="translate_packs_downloading">Đang tải %1$s%%</string>
+    <string name="translate_packs_note">Các gói được lưu trong bộ nhớ riêng của ứng dụng. Gỡ cài đặt ứng dụng sẽ xoá các gói này.</string>
 </resources>

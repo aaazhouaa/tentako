@@ -368,7 +368,7 @@ internal fun ReadingPage() {
 }
 
 @Composable
-internal fun TranslateSettings(s: Settings, set: ((Settings) -> Settings) -> Unit) {
+internal fun TranslateSettings(s: Settings, set: ((Settings) -> Settings) -> Unit, onOpenPacks: () -> Unit) {
     val context = LocalContext.current
     // read again on the way back from the store
     var resumed by remember { mutableIntStateOf(0) }
@@ -389,6 +389,9 @@ internal fun TranslateSettings(s: Settings, set: ((Settings) -> Settings) -> Uni
             ChoiceRow(stringResource(R.string.set_translate_into), s.translateInto, listOf("") + names, {
                 if (it.isEmpty()) stringResource(R.string.set_translate_into_app) else Locale.forLanguageTag(it).getDisplayLanguage(here).replaceFirstChar { c -> c.titlecase(here) }
             }) { v -> set { it.copy(translateInto = v) } }
+        }
+        if (s.translate && app?.isBuiltIn == true) row("translatePacks") {
+            NavRow(stringResource(R.string.translate_packs), stringResource(R.string.translate_packs_summary)) { onOpenPacks() }
         }
         if (s.translate && apps.none { it.inPlace }) row("translateGet") {
             NavRow(stringResource(R.string.translate_get), stringResource(R.string.translate_get_text)) { links.openUri(Translators.OFFLINE_PAGE) }

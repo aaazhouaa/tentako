@@ -68,6 +68,7 @@ internal enum class Page(val key: String, @StringRes val title: Int, @StringRes 
     DATA("data", R.string.settings_data, R.string.settings_data_summary),
     ACCOUNT("account", R.string.settings_account, R.string.settings_account_summary),
     ABOUT("about", R.string.settings_about, R.string.settings_about_summary),
+    PACKS("packs", R.string.translate_packs, R.string.translate_packs_summary),
     UPDATES("updates", R.string.settings_updates, R.string.settings_updates_summary),
 }
 
@@ -83,6 +84,7 @@ internal fun Page.icon(): ImageVector = when (this) {
     Page.DATA -> TentakoIcons.Storage
     Page.ACCOUNT -> Icons.Outlined.AccountCircle
     Page.ABOUT -> Icons.Outlined.Info
+    Page.PACKS -> TentakoIcons.Translate
     Page.UPDATES -> TentakoIcons.Release
 }
 
@@ -234,7 +236,7 @@ private fun Categories(selected: Page?, open: (Page, String?) -> Unit, main: Mai
     }
     var badge = 0
     val (s, set) = settingsState()
-    TranslateSettings(s, set)
+    TranslateSettings(s, set) { open(Page.PACKS, null) }
     GROUPS.forEachIndexed { section, (heading, entries) ->
         val start = badge
         badge += entries.size
@@ -298,6 +300,7 @@ internal fun PageContent(page: Page, main: MainViewModel) {
         Page.DATA -> DataPage()
         Page.ACCOUNT -> AccountPage(main)
         Page.ABOUT -> AboutPage(main)
+        Page.PACKS -> PacksPage()
         Page.UPDATES -> UpdatesPage(main)
     }
 }

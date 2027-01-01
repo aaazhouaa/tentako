@@ -165,13 +165,14 @@ object Translations {
         val texts = head?.texts.orEmpty() + pieces.texts
         val from = Translators.languageOf(texts.joinToString("\n"))
         if (from == key.into) throw TranslationFailed(TranslationFailed.Reason.SAME)
-        val answers = Translators.translate(texts, from, key.into)
+        val active = Translators.installed(AppGraph.context).let { Translators.choose(it, AppGraph.settings.value.translateWith) }
+        val answers = Translators.translate(texts, from, key.into, active)
         val cut = head?.texts?.size ?: 0
 
         suspend fun built(of: MarkdownPieces, translated: List<String>): String {
             val broken = of.broken(translated)
             if (broken.isEmpty()) return of.build(translated)
-            val again = Translators.translate(broken.values.flatten(), from, key.into).iterator()
+            val again = Translators.translate(broken.values.flatten(), from, key.into, active).iterator()
             return of.build(translated, broken.mapValues { (_, bits) -> bits.map { again.next() } })
         }
         val text = built(pieces, answers.drop(cut))
@@ -181,14 +182,25 @@ object Translations {
     internal fun message(e: TranslationFailed): Snack = when (e.reason) {
         TranslationFailed.Reason.NO_LANGUAGE -> Snack(R.string.translate_no_language)
         TranslationFailed.Reason.SAME -> Snack(R.string.translate_same)
-        TranslationFailed.Reason.NOT_LOADED -> e.language?.let { code ->
+        TranslationFailed.Reason.NOT_LOADED -> {
             val tag = AppLanguage.current(AppGraph.context)
             val locale = if (tag.isEmpty()) Locale.getDefault() else Locale.forLanguageTag(tag)
-            Snack(
-                R.string.translate_not_loaded, listOf(Translators.languageName(code, locale)),
-                action = R.string.translate_download,
-            ) { Translators.openLanguageManager(AppGraph.context) }
-        } ?: Snack(R.string.translate_failed)
+            val active = Translators.installed(AppGraph.context).let { Translators.choose(it, AppGraph.settings.value.translateWith) }
+            if (active?.isBuiltIn == true && e.language != null) {
+                // built-in engine: offer to download the missing language pack
+                Snack(
+                    R.string.translate_not_loaded, listOf(Translators.languageName(e.language, locale)),
+                    action = R.string.translate_download,
+                ) { Packs.downloadLang(e.language) }
+            } else {
+                e.language?.let { code ->
+                    Snack(
+                        R.string.translate_not_loaded, listOf(Translators.languageName(code, locale)),
+                        action = R.string.translate_download,
+                    ) { Translators.openLanguageManager(AppGraph.context) }
+                } ?: Snack(R.string.translate_failed)
+            }
+        }
         TranslationFailed.Reason.UNREACHABLE -> Snack(R.string.translate_unreachable, action = R.string.translate_open) {
             awaitingReturn = true
             Translators.openOffline(AppGraph.context)

@@ -1,0 +1,3 @@
+[workspace]
+members = ["tinytranslate-jni"]
+resolver = "2"

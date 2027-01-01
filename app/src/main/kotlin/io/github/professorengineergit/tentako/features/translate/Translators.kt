@@ -24,7 +24,8 @@ import java.util.Locale
 
 /** an app on this phone that translates. [inPlace] = it hands the text back, the others open on top */
 data class Translator(val packageName: String, val label: String, val activity: ComponentName? = null, val action: String = "") {
-    val inPlace get() = packageName == Translators.OFFLINE
+    val inPlace get() = packageName == Translators.OFFLINE || packageName == Translators.BUILT_IN
+    val isBuiltIn get() = packageName == Translators.BUILT_IN
 }
 
 /** [why]: what the translator itself says about it */
@@ -38,10 +39,19 @@ object Translators {
     const val OFFLINE = "dev.davidv.translator"
     const val OFFLINE_PAGE = "https://github.com/DavidVentura/offline-translator"
 
+    /** Built-in translation engine (tinytranslate), no external app needed */
+    const val BUILT_IN = "io.github.tentako.builtin.translate"
+
     private const val ACTION_TRANSLATE = "android.intent.action.TRANSLATE"
 
+    /** Languages the built-in engine knows; Offline Translator knows a subset of these */
+    private val builtInLanguages: List<String> = Languages.all.map { it.code }
+
+    /** All languages any in-place translator can target (union of built-in + Offline Translator) */
+    val languages: List<String> get() = if (TinyEngine.available) builtInLanguages else offlineLanguages
+
     /** what Offline Translator can translate into */
-    val languages = listOf(
+    private val offlineLanguages = listOf(
         "bg", "bn", "ca", "cs", "da", "de", "el", "en", "es", "et", "fa", "fi", "fr", "hi", "hr", "hu", "id", "it", "ja", "ko",
         "lt", "lv", "nl", "pl", "pt", "ro", "ru", "sk", "sl", "sr", "sv", "tr", "uk", "vi", "zh",
     )
@@ -49,8 +59,16 @@ object Translators {
     /** [chosen] is a setting, empty = the language of the app */
     fun target(chosen: String, app: Locale): String = chosen.ifEmpty { app.language.takeIf { it in languages } ?: "en" }
 
+    /** [chosen] is a setting, empty = language of the app; filters to built-in engine's languages when it is active */
+    fun targetForEngine(chosen: String, app: Locale, translator: Translator?): String {
+        val langs = if (translator?.isBuiltIn == true) builtInLanguages else offlineLanguages
+        return chosen.ifEmpty { app.language.takeIf { it in langs } ?: "en" }
+    }
+
     fun installed(context: Context): List<Translator> {
         val pm = context.packageManager
+        // built-in engine comes first when the native library loaded successfully
+        val builtIn = if (TinyEngine.available) Translator(BUILT_IN, context.getString(android.R.string.unknownName).let { "Tentako Translate" }) else null
         val offline = runCatching { pm.getApplicationInfo(OFFLINE, 0) }.getOrNull()?.takeIf { it.enabled }?.let { Translator(OFFLINE, pm.getApplicationLabel(it).toString()) }
         val others = listOf(ACTION_TRANSLATE, Intent.ACTION_PROCESS_TEXT).flatMap { action ->
             val intent = Intent(action).apply { if (action == Intent.ACTION_PROCESS_TEXT) type = "text/plain" }
@@ -59,7 +77,7 @@ object Translators {
                 .filter { action == ACTION_TRANSLATE || translates(it.packageName) }
                 .map { Translator(it.packageName, it.applicationInfo.loadLabel(pm).toString(), ComponentName(it.packageName, it.name), action) }
         }
-        return listOfNotNull(offline) + others.distinctBy { it.packageName }.sortedBy { it.label.lowercase() }
+        return listOfNotNull(builtIn, offline) + others.distinctBy { it.packageName }.sortedBy { it.label.lowercase() }
     }
 
     internal fun translates(packageName: String) = listOf("translat", "deepl", "traduct", "uebersetz").any { it in packageName.lowercase() }
@@ -82,9 +100,9 @@ object Translators {
         runCatching { context.startActivity(intent) }
     }
 
-    /** the name the reader knows a language by, the same one Offline Translator shows */
+    /** the name the reader knows a language by */
     fun languageName(code: String, locale: Locale): String {
-        val tag = code.takeIf { it in languages } ?: codeOf(code) ?: code
+        val tag = code.takeIf { it in builtInLanguages || it in offlineLanguages } ?: codeOf(code) ?: code
         return Locale.forLanguageTag(tag).getDisplayLanguage(locale).ifEmpty { code }.replaceFirstChar { it.titlecase(locale) }
     }
 
@@ -126,8 +144,13 @@ object Translators {
     }
 
     /** one text per entry, in the same order */
-    suspend fun translate(texts: List<String>, from: String?, to: String): List<String> {
+    suspend fun translate(texts: List<String>, from: String?, to: String, translator: Translator? = null): List<String> {
         if (texts.isEmpty()) return texts
+        // route to built-in engine when it is selected or auto-chosen
+        val active = translator ?: installed(AppGraph.context).let { choose(it, AppGraph.settings.value.translateWith) }
+        if (active?.isBuiltIn == true) {
+            return translateBuiltIn(texts, from, to)
+        }
         try {
             return connected { service ->
                 chunks(texts).flatMap { chunk ->
@@ -144,6 +167,15 @@ object Translators {
             }
             throw e
         }
+    }
+
+    private suspend fun translateBuiltIn(texts: List<String>, from: String?, to: String): List<String> {
+        val src = from ?: languageOf(texts.joinToString("\n")) ?: throw TranslationFailed(TranslationFailed.Reason.NO_LANGUAGE)
+        if (src == to) throw TranslationFailed(TranslationFailed.Reason.SAME)
+        if (!Languages.contains(src) || !Languages.contains(to)) throw TranslationFailed(TranslationFailed.Reason.NOT_LOADED, to)
+        // ensure packs are on disk; throws IOException on network failure
+        Packs.ensure(src, to)
+        return texts.map { TinyEngine.translate(it, src, to) }
     }
 
     internal fun chunks(texts: List<String>, room: Int = 3_000): List<List<String>> {

@@ -19,6 +19,11 @@ jobs:
           distribution: temurin
           java-version: 21
       - uses: gradle/actions/setup-gradle@v6
+      - name: Install Rust toolchain for tinytranslate JNI
+        run: |
+          curl -sSf https://sh.rustup.rs | sh -s -- -y --profile minimal --default-toolchain stable --no-modify-path
+          echo "$HOME/.cargo/bin" >> $GITHUB_PATH
+          rustup target add aarch64-linux-android
       - run: ./gradlew :app:assembleFdroidDebug :app:assemblePlayDebug :app:assembleGithubDebug
       # debug APK, download "tentako-debug" from the run
       - uses: actions/upload-artifact@v7
