@@ -3,6 +3,8 @@ package io.github.professorengineergit.tentako.ui
 import io.github.professorengineergit.tentako.features.translate.translationKey
 import io.github.professorengineergit.tentako.features.translate.Translations
 import io.github.professorengineergit.tentako.features.translate.TranslateOnBall
+import io.github.professorengineergit.tentako.features.translate.Translators
+import io.github.professorengineergit.tentako.data.AppGraph
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.material3.Checkbox
 import com.mikepenz.markdown.compose.elements.MarkdownCheckBox
@@ -196,6 +198,35 @@ private fun rememberBlocks(markdown: String, options: MdOptions): List<MdBlock>?
 /** false inside a file, where only an empty line ends a line. In everything people write on GitHub each one counts */
 private val LocalBreaks = androidx.compose.runtime.compositionLocalOf { true }
 
+/** the page translates block by block: each one shows its translation as soon as it is there */
+internal val LocalTranslated = androidx.compose.runtime.staticCompositionLocalOf { false }
+
+/** the translation of a block, or the block itself while it waits */
+@Composable
+internal fun shownMarkdown(text: String): String =
+    if (LocalTranslated.current) Translations.of(translationKey(text)) ?: text else text
+
+/** every text of the page that the ball has to translate, in the order it is read */
+private fun translateBlocks(blocks: List<MdBlock>): List<String> = blocks.flatMap { block ->
+    when (block) {
+        is MdBlock.Text -> listOf(block.markdown)
+        is MdBlock.Alert -> translateBlocks(block.blocks)
+        is MdBlock.Details -> listOf(block.summary) + translateBlocks(block.blocks)
+        is MdBlock.Footnotes -> block.notes.map { it.second }
+        is MdBlock.Table -> (block.header + block.rows.flatten()).map { it.replace("<br>", "  \n") }
+        else -> emptyList()
+    }
+}
+
+/** true when the built-in engine translates: only it can go block by block, another app takes the whole text at once */
+@Composable
+private fun builtInTranslate(): Boolean {
+    val setting = LocalSettings.current.translateWith
+    return remember(setting) {
+        runCatching { Translators.installed(AppGraph.context).let { Translators.choose(it, setting) }?.isBuiltIn == true }.getOrDefault(false)
+    }
+}
+
 /** a README, a wiki page or another .md file */
 @Composable
 fun MarkdownFile(markdown: String, modifier: Modifier = Modifier, repository: String? = LocalMarkdownRepository.current, title: String? = null, translate: Boolean = true) =
@@ -209,15 +240,19 @@ fun MarkdownFile(markdown: String, modifier: Modifier = Modifier, repository: St
 fun MarkdownText(
     markdown: String, modifier: Modifier = Modifier, repository: String? = LocalMarkdownRepository.current, ticks: Ticks? = null, title: String? = null, translate: Boolean = true,
 ) {
-    if (!translate || !LocalSettings.current.translate) return MarkdownBody(markdown, modifier, repository, ticks)
-    val breaks = LocalBreaks.current
-    val translated = Translations.of(translationKey(markdown))
-    TranslateOnBall(markdown, title, breaks)
-    MarkdownBody(translated ?: markdown, modifier, repository, ticks.takeIf { translated == null })
+    if (!translate || !LocalSettings.current.translate) return MarkdownBody(markdown, modifier, repository, ticks, translate = false)
+    if (!builtInTranslate()) {
+        // another app takes the whole text at once, block by block is only for the built-in engine
+        val breaks = LocalBreaks.current
+        val translated = Translations.of(translationKey(markdown))
+        TranslateOnBall(markdown, title, breaks)
+        return MarkdownBody(translated ?: markdown, modifier, repository, ticks.takeIf { translated == null }, translate = false)
+    }
+    MarkdownBody(markdown, modifier, repository, ticks, title = title, translate = true)
 }
 
 @Composable
-private fun MarkdownBody(markdown: String, modifier: Modifier, repository: String?, ticks: Ticks?) {
+private fun MarkdownBody(markdown: String, modifier: Modifier, repository: String?, ticks: Ticks?, title: String? = null, translate: Boolean = false) {
     val options by PeopleSettings.state.collectAsStateWithLifecycle()
     val dark = MaterialTheme.colorScheme.surface.luminance() < 0.5f
     val blocks = rememberBlocks(markdown, MdOptions(repository, dark, options.mermaid, options.math, options.smartText))
@@ -226,6 +261,12 @@ private fun MarkdownBody(markdown: String, modifier: Modifier, repository: Strin
         val lines = remember(markdown) { markdown.length / 50 + markdown.count { it == '\n' } / 2 }
         Spacer(modifier.fillMaxWidth().height((lines * 20).coerceAtMost(20_000).dp))
         return
+    }
+    if (translate) {
+        val breaks = LocalBreaks.current
+        val into = translationKey(markdown).into
+        val ball = Translations.ballTick
+        LaunchedEffect(ball, blocks) { Translations.prefetch(markdown, translateBlocks(blocks), title, breaks, into) }
     }
     val anchors = LocalAnchors.current
     if (anchors != null) DisposableEffect(anchors, blocks) {
@@ -248,9 +289,9 @@ private fun MarkdownBody(markdown: String, modifier: Modifier, repository: Strin
     // while a new text is still being read the old one stays, but not tappable
     val same = remember(blocks, ticks?.tasks) { ticks != null && sameBoxes(blocks, ticks.tasks) }
     val boxes = if (ticks != null && same) Boxes(ticks) else null
-    androidx.compose.runtime.CompositionLocalProvider(androidx.compose.ui.platform.LocalUriHandler provides handler, LocalBoxes provides boxes) { SelectionContainer(selection) {
+    androidx.compose.runtime.CompositionLocalProvider(androidx.compose.ui.platform.LocalUriHandler provides handler, LocalBoxes provides boxes, LocalTranslated provides translate) { SelectionContainer(selection) {
         val only = blocks.singleOrNull() as? MdBlock.Text
-        if (only != null) PlainMarkdown(only.markdown, modifier, TextAlign.Center.takeIf { only.center })
+        if (only != null) PlainMarkdown(shownMarkdown(only.markdown), modifier, TextAlign.Center.takeIf { only.center })
         else Blocks(blocks, options.diagramsOnTap, modifier, gradually = true)
     } }
 }
@@ -443,7 +484,7 @@ private fun Block(block: MdBlock, diagramsOnTap: Boolean) {
             val boxes = LocalBoxes.current
             val here = boxes?.let { Boxes(it.ticks, block.box) }
             androidx.compose.runtime.CompositionLocalProvider(LocalBoxes provides here) { PlainMarkdown(
-                block.markdown,
+                shownMarkdown(block.markdown),
                 if (anchors == null || (block.anchor == null && block.ids.isEmpty())) Modifier
                 else Modifier.onGloballyPositioned { at ->
                     val y = at.positionInRoot().y
@@ -462,7 +503,7 @@ private fun Block(block: MdBlock, diagramsOnTap: Boolean) {
         is MdBlock.Table -> MdTable(block)
         is MdBlock.Footnotes -> Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
             HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-            PlainMarkdown(block.notes.mapIndexed { i, (_, text) -> "${RichMarkdown.superscript(i + 1)} $text" }.joinToString("  \n"))
+            PlainMarkdown(block.notes.mapIndexed { i, (_, text) -> "${RichMarkdown.superscript(i + 1)} ${shownMarkdown(text)}" }.joinToString("  \n"))
         }
     }
 }
@@ -567,7 +608,7 @@ private fun Details(block: MdBlock.Details, diagramsOnTap: Boolean) {
                     if (open) Icons.Outlined.KeyboardArrowDown else Icons.AutoMirrored.Outlined.KeyboardArrowRight,
                     stringResource(if (open) R.string.md_collapse else R.string.md_expand),
                 )
-                Column(Modifier.weight(1f).padding(start = 4.dp)) { PlainMarkdown(block.summary) }
+                Column(Modifier.weight(1f).padding(start = 4.dp)) { PlainMarkdown(shownMarkdown(block.summary)) }
             }
             AnimatedVisibility(open) {
                 Blocks(block.blocks, diagramsOnTap, Modifier.padding(start = 12.dp, end = 12.dp, bottom = 12.dp))

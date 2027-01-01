@@ -48,6 +48,9 @@ object Translators {
 
     private const val ACTION_TRANSLATE = "android.intent.action.TRANSLATE"
 
+    /** what [installed] saw last: a page with many blocks asks once, not once per block */
+    private var cached: Pair<Long, List<Translator>>? = null
+
     /** Languages the built-in engine knows; Offline Translator knows a subset of these */
     private val builtInLanguages: List<String> get() = PackCatalog.all.map { it.code }
 
@@ -66,7 +69,10 @@ object Translators {
     /** [chosen] is a setting, empty = the language of the app */
     fun target(chosen: String, app: Locale): String = chosen.ifEmpty { app.language.takeIf { it in languages } ?: "en" }
 
-    fun installed(context: Context): List<Translator> {
+    fun installed(context: Context, refresh: Boolean = false): List<Translator> {
+        val now = android.os.SystemClock.elapsedRealtime()
+        // a page asks once per block, the package manager is not asked again for all of them
+        if (!refresh) cached?.let { (at, list) -> if (now - at < 30_000L) return list }
         val pm = context.packageManager
         // built-in engine comes first when the native library and its catalog are there
         val builtIn = if (builtInReady) Translator(BUILT_IN, context.getString(R.string.translate_builtin)) else null
@@ -78,7 +84,9 @@ object Translators {
                 .filter { action == ACTION_TRANSLATE || translates(it.packageName) }
                 .map { Translator(it.packageName, it.applicationInfo.loadLabel(pm).toString(), ComponentName(it.packageName, it.name), action) }
         }
-        return listOfNotNull(builtIn, offline) + others.distinctBy { it.packageName }.sortedBy { it.label.lowercase() }
+        val all = listOfNotNull(builtIn, offline) + others.distinctBy { it.packageName }.sortedBy { it.label.lowercase() }
+        cached = now to all
+        return all
     }
 
     internal fun translates(packageName: String) = listOf("translat", "deepl", "traduct", "uebersetz").any { it in packageName.lowercase() }

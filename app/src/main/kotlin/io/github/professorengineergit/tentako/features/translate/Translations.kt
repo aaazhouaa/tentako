@@ -70,12 +70,26 @@ object Translations {
 
     private class Entry(val text: String, val title: Pair<String, String>?)
 
+    /** how far the page the reader is looking at has come */
+    data class Progress(val done: Int, val total: Int)
+
     private val done = object : LinkedHashMap<Key, Entry>(16, 0.75f, true) {
-        override fun removeEldestEntry(eldest: MutableMap.MutableEntry<Key, Entry>) = size > 100
+        override fun removeEldestEntry(eldest: MutableMap.MutableEntry<Key, Entry>) = size > 600
     }
     private val shown = mutableStateMapOf<Key, String>()
     private val titles = mutableStateMapOf<Key, String>()
     private val working = mutableStateMapOf<Key, Job>()
+
+    /** the page being translated right now, and how far it has come: page text to its blocks */
+    private val pages = mutableStateMapOf<String, Progress>()
+    private val runs = mutableMapOf<String, Job>()
+
+    /** what the ball shows while the pages go in */
+    val progress: Progress? get() {
+        val all = pages.values
+        if (all.isEmpty()) return null
+        return Progress(all.sumOf { it.done }, all.sumOf { it.total })
+    }
 
     /** a comment that scrolls back in must not jump */
     internal val foreign = android.util.LruCache<Key, Boolean>(500)
@@ -149,6 +163,9 @@ object Translations {
         bulk = false
         working.values.forEach { it.cancel() }
         working.clear()
+        runs.values.forEach { it.cancel() }
+        runs.clear()
+        pages.clear()
         shown.clear()
         titles.clear()
         tick++
@@ -211,13 +228,76 @@ object Translations {
         }
     }
 
-    private suspend fun work(key: Key, title: String?, breaks: Boolean): Entry {
+    /**
+     * Translates the blocks of a page one after another, so each one shows as soon as it is there
+     * instead of the page waiting for its last paragraph. Language and translator are asked once
+     * for the whole page.
+     */
+    fun prefetch(page: String, blocks: List<String>, title: String?, breaks: Boolean, into: String) {
+        if (!bulk || blocks.isEmpty() || runs[page]?.isActive == true) return
+        val texts = (listOfNotNull(title) + blocks).filter { it.any(Char::isLetter) }.distinct()
+        if (texts.isEmpty()) return
+        val keys = texts.map { Key(it, into) }
+        runs[page] = AppGraph.scope.launch(Dispatchers.Main) {
+            try {
+                // what was translated before is there at once
+                keys.forEach { key -> done[key]?.let { show(key, it) } }
+                val todo = keys.filter { it !in shown && done[it] == null && it !in working }
+                pages[page] = Progress(keys.size - todo.size, keys.size)
+                if (todo.isEmpty()) return@launch
+                val from = withContext(Dispatchers.Default) { languageOf(todo.flatMap { MarkdownPieces.of(it.text, breaks).texts }) }
+                if (from == null) {
+                    Snacks.show(Snack(R.string.translate_no_language))
+                    return@launch
+                }
+                if (from == into) {
+                    Snacks.show(Snack(R.string.translate_same))
+                    return@launch
+                }
+                val active = withContext(Dispatchers.Default) {
+                    Translators.installed(AppGraph.context).let { Translators.choose(it, AppGraph.settings.value.translateWith) }
+                }
+                // another app is bound for every block: the page stays on the old road
+                if (active?.isBuiltIn != true) return@launch
+                var counted = keys.size - todo.size
+                for (key in todo) {
+                    if (!bulk) return@launch
+                    try {
+                        val entry = withContext(Dispatchers.Default) { work(key, null, breaks, from, active) }
+                        done[key] = entry
+                        show(key, entry)
+                    } catch (e: CancellationException) {
+                        throw e
+                    } catch (_: PackDownloads.Declined) {
+                        // no download, so the ball already went back to the originals
+                        return@launch
+                    } catch (e: TranslationFailed) {
+                        when (e.reason) {
+                            TranslationFailed.Reason.NOT_LOADED, TranslationFailed.Reason.FORMAT -> {
+                                Snacks.show(message(e))
+                                return@launch
+                            }
+                            // one block the engine cannot do stays as it is, the rest of the page goes on
+                            else -> Unit
+                        }
+                    } catch (_: Exception) {
+                    }
+                    pages[page] = Progress(++counted, keys.size)
+                }
+            } finally {
+                pages -= page
+                runs -= page
+            }
+        }
+    }
+
+    private suspend fun work(key: Key, title: String?, breaks: Boolean, language: String? = null, translator: Translator? = null): Entry {
         val pieces = MarkdownPieces.of(key.text, breaks)
         val head = title?.let { MarkdownPieces.of(it, breaks = true) }
         val texts = head?.texts.orEmpty() + pieces.texts
-        val from = languageOf(pieces.texts)
+        val from = language ?: languageOf(pieces.texts)
         if (from == key.into) throw TranslationFailed(TranslationFailed.Reason.SAME)
-        val active = Translators.installed(AppGraph.context).let { Translators.choose(it, AppGraph.settings.value.translateWith) }
+        val active = translator ?: Translators.installed(AppGraph.context).let { Translators.choose(it, AppGraph.settings.value.translateWith) }
         val answers = Translators.translate(texts, from, key.into, active)
         val cut = head?.texts?.size ?: 0
 
@@ -312,23 +392,36 @@ fun TranslateBall() {
     val context = LocalContext.current
     val links = LocalUriHandler.current
     val on = Translations.bulk
+    val progress = Translations.progress
     Box(Modifier.fillMaxSize().navigationBarsPadding().padding(start = 12.dp, bottom = 12.dp), contentAlignment = Alignment.BottomStart) {
-        Surface(
-            onClick = {
-                if (on) return@Surface Translations.toggleBulk()
-                val apps = Translators.installed(context)
-                if (apps.any { it.inPlace }) Translations.toggleBulk()
-                else if (apps.isEmpty()) Snacks.show(Snack(R.string.translate_no_app, action = R.string.translate_get) { links.openUri(Translators.OFFLINE_PAGE) })
-                else Snacks.show(Snack(R.string.translate_ball_offline, action = R.string.translate_get) { links.openUri(Translators.OFFLINE_PAGE) })
-            },
-            shape = CircleShape,
-            color = if (on) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceContainerHigh,
-            contentColor = if (on) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurfaceVariant,
-            shadowElevation = 4.dp,
-            modifier = Modifier.size(48.dp),
-        ) {
-            Box(contentAlignment = Alignment.Center) {
-                Icon(TentakoIcons.Translate, stringResource(if (on) R.string.translate_original else R.string.translate_action), Modifier.size(22.dp))
+        Column(horizontalAlignment = Alignment.Start) {
+            if (progress != null) {
+                Surface(shape = CircleShape, color = MaterialTheme.colorScheme.surfaceContainerHigh, contentColor = MaterialTheme.colorScheme.onSurfaceVariant, shadowElevation = 2.dp) {
+                    Text(
+                        stringResource(R.string.translate_progress, progress.done, progress.total),
+                        Modifier.padding(horizontal = 10.dp, vertical = 3.dp),
+                        style = MaterialTheme.typography.labelSmall,
+                    )
+                }
+                Spacer(Modifier.height(6.dp))
+            }
+            Surface(
+                onClick = {
+                    if (on) return@Surface Translations.toggleBulk()
+                    val apps = Translators.installed(context, refresh = true)
+                    if (apps.any { it.inPlace }) Translations.toggleBulk()
+                    else if (apps.isEmpty()) Snacks.show(Snack(R.string.translate_no_app, action = R.string.translate_get) { links.openUri(Translators.OFFLINE_PAGE) })
+                    else Snacks.show(Snack(R.string.translate_ball_offline, action = R.string.translate_get) { links.openUri(Translators.OFFLINE_PAGE) })
+                },
+                shape = CircleShape,
+                color = if (on) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceContainerHigh,
+                contentColor = if (on) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurfaceVariant,
+                shadowElevation = 4.dp,
+                modifier = Modifier.size(48.dp),
+            ) {
+                Box(contentAlignment = Alignment.Center) {
+                    Icon(TentakoIcons.Translate, stringResource(if (on) R.string.translate_original else R.string.translate_action), Modifier.size(22.dp))
+                }
             }
         }
     }
@@ -473,7 +566,7 @@ private fun PacksUpdatePrompt() {
 private fun TranslatorDialog(onDismiss: () -> Unit, onChoose: (Translator) -> Unit) {
     val context = LocalContext.current
     val links = LocalUriHandler.current
-    val apps = remember { Translators.installed(context) }
+    val apps = remember { Translators.installed(context, refresh = true) }
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(stringResource(R.string.set_translate_with)) },

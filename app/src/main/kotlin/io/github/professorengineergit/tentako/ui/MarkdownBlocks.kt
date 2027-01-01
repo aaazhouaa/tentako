@@ -155,13 +155,14 @@ private fun TableRow(cells: List<String>, widths: List<androidx.compose.ui.unit.
     Row(Modifier.background(bg), verticalAlignment = Alignment.Top) {
         widths.forEachIndexed { c, w ->
             val raw = cells.getOrElse(c) { "" }.replace("<br>", "  \n")
-            val text = if (header && raw.isNotBlank()) "**$raw**" else raw
+            val shown = shownMarkdown(raw)
+            val text = if (header && shown.isNotBlank()) "**$shown**" else shown
             val alignment = when (align.getOrElse(c) { 'l' }) { 'c' -> Alignment.TopCenter; 'r' -> Alignment.TopEnd; else -> Alignment.TopStart }
             Box(Modifier.width(w).padding(horizontal = 12.dp, vertical = 8.dp), contentAlignment = alignment) {
                 when {
                     text.isBlank() -> Unit
-                    raw.none { it in MARKUP } -> Text(
-                        raw, style = MaterialTheme.typography.bodyLarge, fontWeight = if (header) FontWeight.Bold else null,
+                    shown.none { it in MARKUP } -> Text(
+                        shown, style = MaterialTheme.typography.bodyLarge, fontWeight = if (header) FontWeight.Bold else null,
                         modifier = Modifier.padding(vertical = 2.dp),
                         textAlign = when (alignment) { Alignment.TopCenter -> TextAlign.Center; Alignment.TopEnd -> TextAlign.End; else -> null },
                     )
