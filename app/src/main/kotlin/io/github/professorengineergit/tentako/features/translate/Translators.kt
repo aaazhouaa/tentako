@@ -197,7 +197,21 @@ object Translators {
         if (!PackCatalog.contains(to)) throw TranslationFailed(TranslationFailed.Reason.NOT_LOADED, to)
         // the built-in engine keeps its models on disk: ask once before downloading them
         PackDownloads.ready(src, to)
-        return texts.map { TinyEngine.translate(it, src, to) }
+        // a line the engine cannot do stays as it is: one bad line must not send the whole block back to the original
+        var failed: TranslationFailed? = null
+        var done = 0
+        val answers = texts.map { text ->
+            try {
+                TinyEngine.translate(text, src, to).also { done++ }
+            } catch (e: TranslationFailed) {
+                if (e.reason != TranslationFailed.Reason.FAILED && e.reason != TranslationFailed.Reason.UNREACHABLE) throw e
+                failed = e
+                text
+            }
+        }
+        // every line failed: the engine itself is the problem, not one sentence
+        if (done == 0) throw failed ?: TranslationFailed(TranslationFailed.Reason.FAILED)
+        return answers
     }
 
     internal fun chunks(texts: List<String>, room: Int = 3_000): List<List<String>> {

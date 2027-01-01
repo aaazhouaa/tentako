@@ -433,6 +433,7 @@
     <string name="translate_action">Translate</string>
     <string name="translate_busy">Translating…</string>
     <string name="translate_progress">Translating %1$d/%2$d</string>
+    <string name="translate_skipped">%1$d blocks could not be translated</string>
     <string name="translate_original">Show original</string>
     <string name="translate_get">Get Offline Translator</string>
     <string name="translate_get_text">Free and open source, translates right in Tentako</string>

@@ -260,6 +260,7 @@ object Translations {
                 // another app is bound for every block: the page stays on the old road
                 if (active?.isBuiltIn != true) return@launch
                 var counted = keys.size - todo.size
+                var skipped = 0
                 for (key in todo) {
                     if (!bulk) return@launch
                     try {
@@ -277,13 +278,19 @@ object Translations {
                                 Snacks.show(message(e))
                                 return@launch
                             }
-                            // one block the engine cannot do stays as it is, the rest of the page goes on
-                            else -> Unit
+                            // the block stays as it is, the rest of the page goes on
+                            else -> {
+                                skipped++
+                                android.util.Log.w("Translate", "block of ${key.text.length} chars failed: ${e.reason}", e)
+                            }
                         }
-                    } catch (_: Exception) {
+                    } catch (e: Exception) {
+                        skipped++
+                        android.util.Log.w("Translate", "block of ${key.text.length} chars failed", e)
                     }
                     pages[page] = Progress(++counted, keys.size)
                 }
+                if (skipped > 0) Snacks.show(Snack(R.string.translate_skipped, listOf(skipped)))
             } finally {
                 pages -= page
                 runs -= page
