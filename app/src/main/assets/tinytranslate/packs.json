@@ -770,476 +770,476 @@
    },
    "encoder": {
     "file": "my_in.ttpack.gz",
-    "bytes": 7050000
+    "bytes": 7013414
    },
    "decoder": {
     "file": "my_out.ttpack.gz",
-    "bytes": 7300000
+    "bytes": 7442684
    }
   },
   {
    "code": "ne",
    "emb": {
     "file": "ne.ttpack.gz",
-    "bytes": 3400000
+    "bytes": 3403907
    },
    "encoder": {
     "file": "ne_in.ttpack.gz",
-    "bytes": 7050000
+    "bytes": 6997796
    },
    "decoder": {
     "file": "ne_out.ttpack.gz",
-    "bytes": 7300000
+    "bytes": 7435864
    }
   },
   {
    "code": "nl",
    "emb": {
     "file": "nl.ttpack.gz",
-    "bytes": 3400000
+    "bytes": 3381864
    },
    "encoder": {
     "file": "nl_in.ttpack.gz",
-    "bytes": 7050000
+    "bytes": 7014683
    },
    "decoder": {
     "file": "nl_out.ttpack.gz",
-    "bytes": 7300000
+    "bytes": 7460399
    }
   },
   {
    "code": "no",
    "emb": {
     "file": "no.ttpack.gz",
-    "bytes": 3400000
+    "bytes": 3380034
    },
    "encoder": {
     "file": "no_in.ttpack.gz",
-    "bytes": 7050000
+    "bytes": 7010545
    },
    "decoder": {
     "file": "no_out.ttpack.gz",
-    "bytes": 7300000
+    "bytes": 7458621
    }
   },
   {
    "code": "or",
    "emb": {
     "file": "or.ttpack.gz",
-    "bytes": 3400000
+    "bytes": 3410192
    },
    "encoder": {
     "file": "or_in.ttpack.gz",
-    "bytes": 7050000
+    "bytes": 6990995
    },
    "decoder": {
     "file": "or_out.ttpack.gz",
-    "bytes": 7300000
+    "bytes": 7396038
    }
   },
   {
    "code": "pa",
    "emb": {
     "file": "pa.ttpack.gz",
-    "bytes": 3400000
+    "bytes": 3388779
    },
    "encoder": {
     "file": "pa_in.ttpack.gz",
-    "bytes": 7050000
+    "bytes": 6986550
    },
    "decoder": {
     "file": "pa_out.ttpack.gz",
-    "bytes": 7300000
+    "bytes": 7437529
    }
   },
   {
    "code": "pl",
    "emb": {
     "file": "pl.ttpack.gz",
-    "bytes": 3400000
+    "bytes": 3386460
    },
    "encoder": {
     "file": "pl_in.ttpack.gz",
-    "bytes": 7050000
+    "bytes": 7015779
    },
    "decoder": {
     "file": "pl_out.ttpack.gz",
-    "bytes": 7300000
+    "bytes": 7443220
    }
   },
   {
    "code": "ps",
    "emb": {
     "file": "ps.ttpack.gz",
-    "bytes": 3400000
+    "bytes": 3389734
    },
    "encoder": {
     "file": "ps_in.ttpack.gz",
-    "bytes": 7050000
+    "bytes": 7001597
    },
    "decoder": {
     "file": "ps_out.ttpack.gz",
-    "bytes": 7300000
+    "bytes": 7436460
    }
   },
   {
    "code": "pt",
    "emb": {
     "file": "pt.ttpack.gz",
-    "bytes": 3400000
+    "bytes": 3380506
    },
    "encoder": {
     "file": "pt_in.ttpack.gz",
-    "bytes": 7050000
+    "bytes": 7018898
    },
    "decoder": {
     "file": "pt_out.ttpack.gz",
-    "bytes": 7300000
+    "bytes": 7459707
    }
   },
   {
    "code": "ro",
    "emb": {
     "file": "ro.ttpack.gz",
-    "bytes": 3400000
+    "bytes": 3383101
    },
    "encoder": {
     "file": "ro_in.ttpack.gz",
-    "bytes": 7050000
+    "bytes": 7017321
    },
    "decoder": {
     "file": "ro_out.ttpack.gz",
-    "bytes": 7300000
+    "bytes": 7449489
    }
   },
   {
    "code": "ru",
    "emb": {
     "file": "ru.ttpack.gz",
-    "bytes": 3400000
+    "bytes": 3397292
    },
    "encoder": {
     "file": "ru_in.ttpack.gz",
-    "bytes": 7050000
+    "bytes": 7020295
    },
    "decoder": {
     "file": "ru_out.ttpack.gz",
-    "bytes": 7300000
+    "bytes": 7472329
    }
   },
   {
    "code": "si",
    "emb": {
     "file": "si.ttpack.gz",
-    "bytes": 3400000
+    "bytes": 3400159
    },
    "encoder": {
     "file": "si_in.ttpack.gz",
-    "bytes": 7050000
+    "bytes": 6970604
    },
    "decoder": {
     "file": "si_out.ttpack.gz",
-    "bytes": 7300000
+    "bytes": 7396488
    }
   },
   {
    "code": "sk",
    "emb": {
     "file": "sk.ttpack.gz",
-    "bytes": 3400000
+    "bytes": 3385979
    },
    "encoder": {
     "file": "sk_in.ttpack.gz",
-    "bytes": 7050000
+    "bytes": 7013771
    },
    "decoder": {
     "file": "sk_out.ttpack.gz",
-    "bytes": 7300000
+    "bytes": 7441522
    }
   },
   {
    "code": "sl",
    "emb": {
     "file": "sl.ttpack.gz",
-    "bytes": 3400000
+    "bytes": 3380524
    },
    "encoder": {
     "file": "sl_in.ttpack.gz",
-    "bytes": 7050000
+    "bytes": 7000951
    },
    "decoder": {
     "file": "sl_out.ttpack.gz",
-    "bytes": 7300000
+    "bytes": 7438624
    }
   },
   {
    "code": "so",
    "emb": {
     "file": "so.ttpack.gz",
-    "bytes": 3400000
+    "bytes": 3379146
    },
    "encoder": {
     "file": "so_in.ttpack.gz",
-    "bytes": 7050000
+    "bytes": 6988760
    },
    "decoder": {
     "file": "so_out.ttpack.gz",
-    "bytes": 7300000
+    "bytes": 7456041
    }
   },
   {
    "code": "sq",
    "emb": {
     "file": "sq.ttpack.gz",
-    "bytes": 3400000
+    "bytes": 3382852
    },
    "encoder": {
     "file": "sq_in.ttpack.gz",
-    "bytes": 7050000
+    "bytes": 7005426
    },
    "decoder": {
     "file": "sq_out.ttpack.gz",
-    "bytes": 7300000
+    "bytes": 7435064
    }
   },
   {
    "code": "sr",
    "emb": {
     "file": "sr.ttpack.gz",
-    "bytes": 3400000
+    "bytes": 3392950
    },
    "encoder": {
     "file": "sr_in.ttpack.gz",
-    "bytes": 7050000
+    "bytes": 7018944
    },
    "decoder": {
     "file": "sr_out.ttpack.gz",
-    "bytes": 7300000
+    "bytes": 7453140
    }
   },
   {
    "code": "sv",
    "emb": {
     "file": "sv.ttpack.gz",
-    "bytes": 3400000
+    "bytes": 3386586
    },
    "encoder": {
     "file": "sv_in.ttpack.gz",
-    "bytes": 7050000
+    "bytes": 7013392
    },
    "decoder": {
     "file": "sv_out.ttpack.gz",
-    "bytes": 7300000
+    "bytes": 7459740
    }
   },
   {
    "code": "ta",
    "emb": {
     "file": "ta.ttpack.gz",
-    "bytes": 3400000
+    "bytes": 3396960
    },
    "encoder": {
     "file": "ta_in.ttpack.gz",
-    "bytes": 7050000
+    "bytes": 6996051
    },
    "decoder": {
     "file": "ta_out.ttpack.gz",
-    "bytes": 7300000
+    "bytes": 7401013
    }
   },
   {
    "code": "te",
    "emb": {
     "file": "te.ttpack.gz",
-    "bytes": 3400000
+    "bytes": 3405337
    },
    "encoder": {
     "file": "te_in.ttpack.gz",
-    "bytes": 7050000
+    "bytes": 6998664
    },
    "decoder": {
     "file": "te_out.ttpack.gz",
-    "bytes": 7300000
+    "bytes": 7398404
    }
   },
   {
    "code": "tg",
    "emb": {
     "file": "tg.ttpack.gz",
-    "bytes": 3400000
+    "bytes": 3395179
    },
    "encoder": {
     "file": "tg_in.ttpack.gz",
-    "bytes": 7050000
+    "bytes": 7012117
    },
    "decoder": {
     "file": "tg_out.ttpack.gz",
-    "bytes": 7300000
+    "bytes": 7401382
    }
   },
   {
    "code": "th",
    "emb": {
     "file": "th.ttpack.gz",
-    "bytes": 3400000
+    "bytes": 3412928
    },
    "encoder": {
     "file": "th_in.ttpack.gz",
-    "bytes": 7050000
+    "bytes": 7017665
    },
    "decoder": {
     "file": "th_out.ttpack.gz",
-    "bytes": 7300000
+    "bytes": 7439551
    }
   },
   {
    "code": "tk",
    "emb": {
     "file": "tk.ttpack.gz",
-    "bytes": 3400000
+    "bytes": 3380901
    },
    "encoder": {
     "file": "tk_in.ttpack.gz",
-    "bytes": 7050000
+    "bytes": 6994813
    },
    "decoder": {
     "file": "tk_out.ttpack.gz",
-    "bytes": 7300000
+    "bytes": 7392316
    }
   },
   {
    "code": "tl",
    "emb": {
     "file": "tl.ttpack.gz",
-    "bytes": 3400000
+    "bytes": 3377164
    },
    "encoder": {
     "file": "tl_in.ttpack.gz",
-    "bytes": 7050000
+    "bytes": 7002192
    },
    "decoder": {
     "file": "tl_out.ttpack.gz",
-    "bytes": 7300000
+    "bytes": 7400382
    }
   },
   {
    "code": "tr",
    "emb": {
     "file": "tr.ttpack.gz",
-    "bytes": 3400000
+    "bytes": 3386264
    },
    "encoder": {
     "file": "tr_in.ttpack.gz",
-    "bytes": 7050000
+    "bytes": 6998549
    },
    "decoder": {
     "file": "tr_out.ttpack.gz",
-    "bytes": 7300000
+    "bytes": 7404933
    }
   },
   {
    "code": "tt",
    "emb": {
     "file": "tt.ttpack.gz",
-    "bytes": 3400000
+    "bytes": 3396973
    },
    "encoder": {
     "file": "tt_in.ttpack.gz",
-    "bytes": 7050000
+    "bytes": 7001421
    },
    "decoder": {
     "file": "tt_out.ttpack.gz",
-    "bytes": 7300000
+    "bytes": 7395558
    }
   },
   {
    "code": "uk",
    "emb": {
     "file": "uk.ttpack.gz",
-    "bytes": 3400000
+    "bytes": 3388325
    },
    "encoder": {
     "file": "uk_in.ttpack.gz",
-    "bytes": 7050000
+    "bytes": 7006911
    },
    "decoder": {
     "file": "uk_out.ttpack.gz",
-    "bytes": 7300000
+    "bytes": 7438969
    }
   },
   {
    "code": "ur",
    "emb": {
     "file": "ur.ttpack.gz",
-    "bytes": 3400000
+    "bytes": 3383618
    },
    "encoder": {
     "file": "ur_in.ttpack.gz",
-    "bytes": 7050000
+    "bytes": 7011668
    },
    "decoder": {
     "file": "ur_out.ttpack.gz",
-    "bytes": 7300000
+    "bytes": 7440682
    }
   },
   {
    "code": "uz",
    "emb": {
     "file": "uz.ttpack.gz",
-    "bytes": 3400000
+    "bytes": 3391899
    },
    "encoder": {
     "file": "uz_in.ttpack.gz",
-    "bytes": 7050000
+    "bytes": 7009632
    },
    "decoder": {
     "file": "uz_out.ttpack.gz",
-    "bytes": 7300000
+    "bytes": 7408571
    }
   },
   {
    "code": "vi",
    "emb": {
     "file": "vi.ttpack.gz",
-    "bytes": 3400000
+    "bytes": 3367444
    },
    "encoder": {
     "file": "vi_in.ttpack.gz",
-    "bytes": 7050000
+    "bytes": 6990790
    },
    "decoder": {
     "file": "vi_out.ttpack.gz",
-    "bytes": 7300000
+    "bytes": 7433852
    }
   },
   {
    "code": "yue",
    "emb": {
     "file": "yue.ttpack.gz",
-    "bytes": 3400000
+    "bytes": 3371774
    },
    "encoder": {
     "file": "yue_in.ttpack.gz",
-    "bytes": 7050000
+    "bytes": 6975699
    },
    "decoder": {
     "file": "yue_out.ttpack.gz",
-    "bytes": 7300000
+    "bytes": 7418168
    }
   },
   {
    "code": "zh",
    "emb": {
     "file": "zh.ttpack.gz",
-    "bytes": 3400000
+    "bytes": 3374439
    },
    "encoder": {
     "file": "zh_in.ttpack.gz",
-    "bytes": 7050000
+    "bytes": 7000540
    },
    "decoder": {
     "file": "zh_out.ttpack.gz",
-    "bytes": 7300000
+    "bytes": 7429201
    }
   }
  ]
